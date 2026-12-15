@@ -12,15 +12,19 @@ import {
   Trash2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { UnitModel } from "@/types/complaint";
 import { AdminUserRow } from "../types";
 import TablePagination from "../TablePagination";
 import { toast } from "sonner";
 
 interface MembersTabProps {
+  units: UnitModel[];
   userSearchQuery: string;
   setUserSearchQuery: (query: string) => void;
   userRoleFilter: string;
   setUserRoleFilter: (role: string) => void;
+  userUnitFilter: string;
+  setUserUnitFilter: (unitId: string) => void;
   userStatusFilter: string;
   setUserStatusFilter: (status: string) => void;
   paginatedUsers: AdminUserRow[];
@@ -49,10 +53,13 @@ const getInitials = (name: string) => {
 };
 
 export default function MembersTab({
+  units,
   userSearchQuery,
   setUserSearchQuery,
   userRoleFilter,
   setUserRoleFilter,
+  userUnitFilter,
+  setUserUnitFilter,
   userStatusFilter,
   setUserStatusFilter,
   paginatedUsers,
@@ -135,15 +142,24 @@ export default function MembersTab({
             <option value="Guru">Guru</option>
             <option value="Karyawan">Karyawan</option>
             <option value="Orangtua">Orangtua</option>
-            <option value="PIC Sarpras">PIC Sarpras</option>
-            <option value="PIC Kurikulum">PIC Kurikulum</option>
-            <option value="PIC Kesiswaan">PIC Kesiswaan</option>
-            <option value="PIC Hubinkom">PIC Hubinkom</option>
-            <option value="PIC Tata Usaha">PIC Tata Usaha</option>
             <option value="PIC Unit">PIC Unit</option>
             <option value="Super PIC (ISO)">Super PIC (ISO)</option>
             <option value="Anggota Unit">Anggota Unit</option>
             <option value="Superadmin">Superadmin</option>
+          </select>
+
+          <select
+            value={userUnitFilter}
+            onChange={(e) => setUserUnitFilter(e.target.value)}
+            aria-label="Filter Unit"
+            className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-650 outline-none focus:border-red-500 cursor-pointer select-none transition-all"
+          >
+            <option value="All">Semua Unit</option>
+            {units.map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.name}
+              </option>
+            ))}
           </select>
 
           <select
@@ -165,6 +181,26 @@ export default function MembersTab({
           </button>
         </div>
       </div>
+
+      {/* Active Unit Filter Banner */}
+      {userUnitFilter !== "All" && (
+        <div className="bg-red-50/70 border border-red-200/80 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="text-xs font-semibold text-red-900">
+            Menampilkan anggota unit{" "}
+            <span className="font-extrabold">
+              {units.find((u) => u.id === userUnitFilter)?.name || "Unit Terpilih"}
+            </span>{" "}
+            ({filteredUsers.length} pengguna)
+          </div>
+          <button
+            type="button"
+            onClick={() => setUserUnitFilter("All")}
+            className="px-3 py-1.5 rounded-xl bg-white border border-red-200 text-[11px] font-bold text-red-700 hover:bg-red-100 transition-colors cursor-pointer"
+          >
+            Tampilkan Semua Pengguna
+          </button>
+        </div>
+      )}
 
       {/* User Management Table */}
       <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm space-y-4">

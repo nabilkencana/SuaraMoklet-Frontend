@@ -29,6 +29,7 @@ export interface AdminUserRow {
   phone_number: string;
   role: string;
   unitName: string;
+  unitIds: string[];
   status: string;
   memberId: string;
   originalRole: string;

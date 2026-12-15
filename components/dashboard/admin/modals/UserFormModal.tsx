@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { X, Eye, EyeOff, Loader2 } from "lucide-react";
+import { ROLE_LABELS } from "@/lib/roles";
 
 interface UserFormModalProps {
   isOpen: boolean;
@@ -154,11 +155,11 @@ export default function UserFormModal({
                 <option value="USER">User</option>
                 <option value="UNIT_MEMBER">Anggota Unit</option>
                 <option value="UNIT_PIC">PIC Unit</option>
-                <option value="PIC_SARPRAS">PIC Sarpras</option>
-                <option value="PIC_KURIKULUM">PIC Kurikulum</option>
-                <option value="PIC_KESISWAAN">PIC Kesiswaan</option>
-                <option value="PIC_HUBINKOM">PIC Hubinkom</option>
-                <option value="PIC_TATA_USAHA">PIC Tata Usaha</option>
+                {userFormData.role.startsWith("PIC_") && (
+                  <option value={userFormData.role}>
+                    {ROLE_LABELS[userFormData.role] || userFormData.role}
+                  </option>
+                )}
                 <option value="SUPER_PIC">Super PIC (Umum / ISO)</option>
                 <option value="SUPERADMIN">Superadmin</option>
               </select>

@@ -88,7 +88,7 @@ export default function UnitSidebar({ activeTab, onTabChange }: UnitSidebarProps
               <div className="absolute -left-6 top-1.5 bottom-1.5 w-1.5 bg-[#b61722] rounded-r-md" />
             )}
             <Folder className="h-4.5 w-4.5" />
-            <span>Keluhan</span>
+            <span>Kelola Pengaduan Unit</span>
           </button>
         </nav>
       </div>

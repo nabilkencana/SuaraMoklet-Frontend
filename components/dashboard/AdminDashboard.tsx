@@ -69,6 +69,7 @@ export default function AdminDashboard() {
   const [selectedUnitId, setSelectedUnitId] = useState("");
   const [userSearchQuery, setUserSearchQuery] = useState("");
   const [userRoleFilter, setUserRoleFilter] = useState("All");
+  const [userUnitFilter, setUserUnitFilter] = useState("All");
   const [userStatusFilter, setUserStatusFilter] = useState("All");
 
   // Pagination States
@@ -148,7 +149,7 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     setUserPage(1);
-  }, [userSearchQuery, userRoleFilter, userStatusFilter]);
+  }, [userSearchQuery, userRoleFilter, userUnitFilter, userStatusFilter]);
 
   // Fetch Data Function
   const fetchData = async () => {
@@ -711,6 +712,12 @@ export default function AdminDashboard() {
   const allUsers: AdminUserRow[] = allDbUsers.map((u) => {
     const roleName = getRoleDisplayLabel(u.role, u.userType);
 
+    const unitIds: string[] = Array.isArray(u.unitMemberships)
+      ? u.unitMemberships
+          .map((m: any) => m.unitId || m.unit?.id)
+          .filter(Boolean)
+      : [];
+
     let unitName = "Umum";
     if (u.unitMemberships && u.unitMemberships.length > 0) {
       unitName = u.unitMemberships.map((m: any) => m.unit?.name).join(", ");
@@ -726,6 +733,7 @@ export default function AdminDashboard() {
       phone_number: u.phoneNumber || u.phone_number || "-",
       role: roleName,
       unitName: unitName,
+      unitIds,
       status: u.isActive ? "Active" : "Inactive",
       memberId: `USR-${u.id.substring(0, 4).toUpperCase()}`,
       originalRole: u.role,
@@ -744,9 +752,10 @@ export default function AdminDashboard() {
       u.memberId.toLowerCase().includes(normSearch);
 
     const matchesRole = userRoleFilter === "All" || u.role === userRoleFilter;
+    const matchesUnit = userUnitFilter === "All" || (u.unitIds || []).includes(userUnitFilter);
     const matchesStatus = userStatusFilter === "All" || u.status === userStatusFilter;
 
-    return matchesSearch && matchesRole && matchesStatus;
+    return matchesSearch && matchesRole && matchesUnit && matchesStatus;
   });
 
   const totalUserPages = Math.max(1, Math.ceil(filteredUsers.length / userPageSize));
@@ -782,7 +791,12 @@ export default function AdminDashboard() {
       {/* ─── 1. LEFT SIDEBAR ─── */}
       <AdminSidebar
         activeTab={activeTab}
-        onTabChange={setActiveTab}
+        onTabChange={(tab) => {
+          if (tab === "members") {
+            setUserUnitFilter("All");
+          }
+          setActiveTab(tab);
+        }}
         hasIsoNotification={hasIsoNotification}
         hasAdminNotification={hasAdminNotification}
       />
@@ -906,14 +920,24 @@ export default function AdminDashboard() {
                 setIsAddMemberModalOpen(true);
               }}
               onRemoveMember={handleRemoveMember}
-              onNavigateToMembers={() => setActiveTab("members")}
+              onNavigateToMembers={(unitId) => {
+                setUserSearchQuery("");
+                setUserRoleFilter("All");
+                setUserStatusFilter("All");
+                setUserUnitFilter(unitId);
+                setUserPage(1);
+                setActiveTab("members");
+              }}
             />
           ) : activeTab === "members" ? (
             <MembersTab
+              units={units}
               userSearchQuery={userSearchQuery}
               setUserSearchQuery={setUserSearchQuery}
               userRoleFilter={userRoleFilter}
               setUserRoleFilter={setUserRoleFilter}
+              userUnitFilter={userUnitFilter}
+              setUserUnitFilter={setUserUnitFilter}
               userStatusFilter={userStatusFilter}
               setUserStatusFilter={setUserStatusFilter}
               paginatedUsers={paginatedUsers}

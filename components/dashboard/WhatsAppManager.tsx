@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { toast } from "sonner";
 import { apiClient } from "@/lib/api";
 
@@ -24,6 +24,51 @@ export default function WhatsAppManager({ isActive }: WhatsAppManagerProps) {
   const [waQrExpired, setWaQrExpired] = useState(false);
   const [waConnectedAt, setWaConnectedAt] = useState<number | null>(null);
   const [runtimeStr, setRuntimeStr] = useState<string>("-");
+  const [waError, setWaError] = useState<string | null>(null);
+
+  // Grace period during post-scan Baileys stream restart (515) so 1-3 transient
+  // non-open/503 polls right after scanning QR do not prematurely abort pairing.
+  const connectingGraceRef = useRef<number>(0);
+  const waStatusRef = useRef<WaConnectionStatus>("offline");
+  useEffect(() => {
+    waStatusRef.current = waStatus;
+  }, [waStatus]);
+
+  const extractWaPayload = (raw: any) => {
+    if (!raw || typeof raw !== "object") return null;
+    if (
+      raw.data &&
+      typeof raw.data === "object" &&
+      ("connectionStatus" in raw.data ||
+        "status" in raw.data ||
+        "isConnected" in raw.data ||
+        "qrBase64" in raw.data ||
+        "qr" in raw.data ||
+        "user" in raw.data)
+    ) {
+      return raw.data;
+    }
+    return raw;
+  };
+
+  const isPayloadConnected = (payload: any) => {
+    const state = String(
+      payload?.connectionStatus ?? payload?.status ?? ""
+    ).toLowerCase();
+    return (
+      state === "open" ||
+      state === "connected" ||
+      state === "online" ||
+      payload?.isConnected === true
+    );
+  };
+
+  const isPayloadConnecting = (payload: any) => {
+    const state = String(
+      payload?.connectionStatus ?? payload?.status ?? ""
+    ).toLowerCase();
+    return state === "connecting" || state === "qr" || state === "pairing";
+  };
 
   // Logs State
   const [logs, setLogs] = useState<WhatsAppLog[]>([]);
@@ -49,15 +94,56 @@ export default function WhatsAppManager({ isActive }: WhatsAppManagerProps) {
   const [isDisconnectModalOpen, setIsDisconnectModalOpen] = useState(false);
   const [isResendModalOpen, setIsResendModalOpen] = useState(false);
 
+  const fetchWaStatus = useCallback(async () => {
+    try {
+      const raw = await apiClient.whatsapp.getStatus();
+      const payload = extractWaPayload(raw);
+      if (payload) {
+        setWaError(null);
+        if (isPayloadConnected(payload)) {
+          connectingGraceRef.current = 0;
+          setWaStatus("online");
+          setWaUser(payload.user || null);
+          setWaConnectedAt(payload.connectedAt || Date.now());
+          setWaQrCode("");
+          setWaQrExpired(false);
+          setIsWaLoading(false);
+        } else if (isPayloadConnecting(payload)) {
+          connectingGraceRef.current = 4;
+          setWaStatus("connecting");
+        } else if (waStatusRef.current === "connecting" && connectingGraceRef.current > 0) {
+          // Wait briefly through post-scan socket restart before falling back to disconnected
+          connectingGraceRef.current -= 1;
+        } else {
+          setWaStatus("disconnected");
+          setWaConnectedAt(null);
+        }
+      }
+    } catch (err: any) {
+      const errMsg =
+        err?.response?.data?.message ||
+        err?.message ||
+        "Gateway WhatsApp tidak merespons.";
+      setWaError(errMsg);
+      if (waStatusRef.current === "connecting" && connectingGraceRef.current > 0) {
+        connectingGraceRef.current -= 1;
+        return;
+      }
+      setWaStatus("offline");
+      setWaConnectedAt(null);
+    }
+  }, []);
+
   useEffect(() => {
     if (isActive) {
       fetchWaStatus();
+      const pollMs = waStatus === "connecting" ? 2000 : 5000;
       const interval = setInterval(() => {
         fetchWaStatus();
-      }, 5000);
+      }, pollMs);
       return () => clearInterval(interval);
     }
-  }, [isActive]);
+  }, [isActive, waStatus, fetchWaStatus]);
 
   useEffect(() => {
     let qrPollInterval: NodeJS.Timeout;
@@ -67,21 +153,35 @@ export default function WhatsAppManager({ isActive }: WhatsAppManagerProps) {
       const fetchQr = async () => {
         try {
           const res = await apiClient.whatsapp.getQrCode();
-          if (res.data && res.data.qrBase64) {
-            setWaQrCode(res.data.qrBase64);
-            setWaQrExpiresIn(res.data.expiresInSeconds);
-            setIsWaLoading(false);
-            if (res.data.expiresInSeconds <= 0) {
-              setWaQrExpired(true);
+          const payload = extractWaPayload(res);
+          if (!payload) return;
+
+          if (isPayloadConnected(payload)) {
+            await fetchWaStatus();
+            return;
+          }
+
+          const qrImage = payload.qrBase64 || payload.qr;
+          if (qrImage) {
+            setWaQrCode(qrImage);
+            if (typeof payload.expiresInSeconds === "number") {
+              setWaQrExpiresIn(payload.expiresInSeconds);
+              if (payload.expiresInSeconds <= 0) {
+                setWaQrExpired(true);
+              }
             }
+            setIsWaLoading(false);
+          } else {
+            // QR cleared right after phone scan — immediately check whether session became open
+            await fetchWaStatus();
           }
         } catch {
-          // Ignore
+          // Ignore transient QR fetch error during pairing
         }
       };
 
       fetchQr();
-      qrPollInterval = setInterval(fetchQr, 5000);
+      qrPollInterval = setInterval(fetchQr, 2500);
 
       countdownInterval = setInterval(() => {
         setWaQrExpiresIn((prev) => {
@@ -99,7 +199,7 @@ export default function WhatsAppManager({ isActive }: WhatsAppManagerProps) {
       if (qrPollInterval) clearInterval(qrPollInterval);
       if (countdownInterval) clearInterval(countdownInterval);
     };
-  }, [isActive, waStatus, waQrExpired]);
+  }, [isActive, waStatus, waQrExpired, fetchWaStatus]);
 
   // Compute Runtime
   useEffect(() => {
@@ -125,43 +225,6 @@ export default function WhatsAppManager({ isActive }: WhatsAppManagerProps) {
     }
     return () => clearInterval(runtimeInterval);
   }, [waStatus, waConnectedAt]);
-
-  // Fetch Logs & Templates when online
-  useEffect(() => {
-    if (isActive && waStatus === "online") {
-      fetchLogs();
-      fetchTemplates();
-
-      const logsInterval = setInterval(() => {
-        fetchLogs(logPage, false);
-      }, 10000);
-      return () => clearInterval(logsInterval);
-    }
-  }, [isActive, waStatus, logPage, logStatusFilter]);
-
-  const fetchWaStatus = async () => {
-    try {
-      const data = await apiClient.whatsapp.getStatus();
-      if (data && data.data) {
-        if (data.data.connectionStatus === "open") {
-          setWaStatus("online");
-          setWaUser(data.data.user);
-          setWaConnectedAt(data.data.connectedAt || null);
-          setWaQrCode("");
-          setWaQrExpired(false);
-          setIsWaLoading(false);
-        } else if (data.data.connectionStatus === "connecting") {
-          setWaStatus("connecting");
-        } else {
-          setWaStatus("disconnected");
-          setWaConnectedAt(null);
-        }
-      }
-    } catch {
-      setWaStatus("offline");
-      setWaConnectedAt(null);
-    }
-  };
 
   const fetchLogs = async (page = 1, showLoading = true) => {
     if (showLoading) setIsLogsLoading(true);
@@ -197,26 +260,45 @@ export default function WhatsAppManager({ isActive }: WhatsAppManagerProps) {
     }
   };
 
+  // Fetch Logs & Templates when online
+  useEffect(() => {
+    if (isActive && waStatus === "online") {
+      fetchLogs();
+      fetchTemplates();
+
+      const logsInterval = setInterval(() => {
+        fetchLogs(logPage, false);
+      }, 10000);
+      return () => clearInterval(logsInterval);
+    }
+  }, [isActive, waStatus, logPage, logStatusFilter]);
+
   const handleWaInit = async () => {
     setIsWaLoading(true);
     setWaQrExpired(false);
     setWaQrCode("");
     setWaQrExpiresIn(0);
+    setWaError(null);
+    connectingGraceRef.current = 4;
     try {
       if (waStatus === "connecting" || waQrExpired) {
         await apiClient.whatsapp.cancel().catch(() => null);
       }
       await apiClient.whatsapp.init();
+      setWaStatus("connecting");
       toast.success("Meminta QR Code...");
       fetchWaStatus();
     } catch (e: any) {
-      toast.error(e?.response?.data?.message || "Gagal mendapatkan QR Code");
+      const msg = e?.response?.data?.message || "Gagal mendapatkan QR Code";
+      setWaError(msg);
+      toast.error(msg);
       setIsWaLoading(false);
     }
   };
 
   const handleWaCancel = async () => {
     setIsWaLoading(true);
+    connectingGraceRef.current = 0;
     try {
       await apiClient.whatsapp.cancel();
       setWaQrCode("");
@@ -311,6 +393,8 @@ export default function WhatsAppManager({ isActive }: WhatsAppManagerProps) {
           waQrExpired={waQrExpired}
           waUser={waUser}
           runtimeStr={runtimeStr}
+          waError={waError}
+          onRefreshStatus={fetchWaStatus}
           onInit={handleWaInit}
           onCancel={handleWaCancel}
           onDisconnect={() => setIsDisconnectModalOpen(true)}

@@ -31,7 +31,7 @@ interface UnitsTabProps {
   onDeleteUnit: (unitId: string) => void;
   onOpenAddMember: (unitId: string, isPic: boolean) => void;
   onRemoveMember: (memberId: string, unitId: string) => void;
-  onNavigateToMembers: () => void;
+  onNavigateToMembers: (unitId: string) => void;
 }
 
 const getUnitIcon = (name: string) => {
@@ -384,7 +384,7 @@ export default function UnitsTab({
 
                       {totalMembers > 3 && (
                         <button
-                          onClick={onNavigateToMembers}
+                          onClick={() => onNavigateToMembers(activeUnit.id)}
                           className="block w-full text-center text-slate-400 hover:text-slate-600 text-[10px] font-bold uppercase tracking-wider pt-2 cursor-pointer"
                         >
                           LIHAT SEMUA {totalMembers} ANGGOTA

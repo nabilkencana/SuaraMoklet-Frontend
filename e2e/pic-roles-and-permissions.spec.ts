@@ -20,9 +20,14 @@ async function apiLogin(email: string, password: string) {
   throw new Error('apiLogin exhausted retries');
 }
 
-async function uiLoginAndGetToken(page: Page, email: string, password: string): Promise<string> {
+async function uiLoginAndGetToken(
+  page: Page,
+  email: string,
+  password: string,
+  loginQuery = '?redirect=/dashboard',
+): Promise<string> {
   await page.context().clearCookies();
-  await page.goto(`${BASE_URL}/login?redirect=/dashboard`);
+  await page.goto(`${BASE_URL}/login${loginQuery}`);
   await page.evaluate(() => localStorage.clear());
   await page.locator('input[type="email"]').fill(email);
   await page.locator('input[type="password"]').fill(password);
@@ -106,7 +111,7 @@ test.describe('Per-unit PIC roles, restricted SUPER_PIC, and AddMemberModal text
     isoComplaintId = cIso.id;
   });
 
-  test('1. Admin UI shows "Jadikan PIC Setiap Unit" and converts a SUPER_PIC user assigned to Sarpras into PIC_SARPRAS', async ({ page }) => {
+  test('1. Admin UI shows "Jadikan PIC Setiap Unit" and converts a SUPER_PIC user assigned to Sarpras into UNIT_PIC', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await uiLoginAndGetToken(page, 'admin@moklet.sch.id', 'SuperAdmin@2026');
 
@@ -118,8 +123,8 @@ test.describe('Per-unit PIC roles, restricted SUPER_PIC, and AddMemberModal text
     const roleOptions = await roleSelect.locator('option').allTextContents();
     expect(roleOptions).toContain('Anggota Unit');
     expect(roleOptions).toContain('PIC Unit');
-    expect(roleOptions).toContain('PIC Sarpras');
-    expect(roleOptions).toContain('PIC Kurikulum');
+    expect(roleOptions).not.toContain('PIC Sarpras');
+    expect(roleOptions).not.toContain('PIC Kurikulum');
     expect(roleOptions).toContain('Super PIC (Umum / ISO)');
     expect(roleOptions).not.toContain('Super PIC');
     await page.screenshot({ path: 'test-results/screenshots/01-user-form-modal-roles.png' });
@@ -150,21 +155,65 @@ test.describe('Per-unit PIC roles, restricted SUPER_PIC, and AddMemberModal text
     await page.getByRole('button', { name: /Tunjuk PIC/i }).click();
     await expect(page.getByText(/Anggota berhasil ditambahkan ke unit/i)).toBeVisible({ timeout: 10000 });
 
-    // Verify in Manajemen Pengguna that role became "PIC Sarpras"
+    // Verify in Manajemen Pengguna that role became "PIC Unit"
     await page.getByRole('button', { name: /Manajemen Pengguna/i }).click();
     await page.getByPlaceholder(/Search by name/i).fill(convertedUserEmail);
     const row = page.locator('tr', { hasText: convertedUserEmail });
-    await expect(row).toContainText('PIC Sarpras');
-    await page.screenshot({ path: 'test-results/screenshots/03-converted-pic-sarpras-row.png' });
+    await expect(row).toContainText('PIC Unit');
+    // Create an extra unit member if needed so Sarpras has > 3 members and displays "LIHAT SEMUA N ANGGOTA"
+    const extraMemberEmail = `e2e.member.${Date.now()}@moklet.sch.id`;
+    await page.getByRole('button', { name: /Manajemen Pengguna/i }).click();
+    await page.getByRole('button', { name: /Tambah Pengguna/i }).click();
+    await page.getByPlaceholder('Masukkan nama lengkap').fill('Anggota Ekstra Sarpras');
+    await page.getByPlaceholder('email@contoh.com').fill(extraMemberEmail);
+    await page.getByPlaceholder('Minimal 8 karakter').fill('Password@123');
+    await page.locator('form select').first().selectOption('USER');
+    await page.getByRole('button', { name: /Simpan Pengguna/i }).click();
+    await expect(page.getByText(/Pengguna berhasil ditambahkan/i)).toBeVisible({ timeout: 10000 });
+
+    await page.getByRole('button', { name: /^Units$/i }).click();
+    await page.getByRole('heading', { name: 'Sarpras', exact: true }).first().click();
+    await page.getByRole('button', { name: /Tambah Anggota/i }).click();
+    const addExtraModal = page.locator('div.fixed.inset-0').last();
+    await addExtraModal.getByText('-- Cari & Pilih Pengguna --').click();
+    await addExtraModal.getByPlaceholder('Ketik nama atau email pengguna...').fill(extraMemberEmail);
+    await page.getByRole('listbox').getByText('Anggota Ekstra Sarpras').first().click();
+    await addExtraModal.getByRole('button', { name: /Tambahkan/i }).last().click();
+    await expect(page.getByText(/Anggota berhasil ditambahkan ke unit/i)).toBeVisible({ timeout: 10000 });
+
+    // Wait for UnitsTab member list refresh before reading updated total member count
+    await expect(page.getByText(extraMemberEmail).or(page.getByText('Anggota Ekstra Sarpras')).first()).toBeVisible({ timeout: 10000 });
+    await page.waitForTimeout(300);
+
+    // Click "LIHAT SEMUA N ANGGOTA" and assert Manajemen Pengguna ONLY shows N members of Sarpras
+    const viewAllMembersBtn = page.getByRole('button', { name: /LIHAT SEMUA \d+ ANGGOTA/i });
+    await expect(viewAllMembersBtn).toBeVisible();
+    const btnText = await viewAllMembersBtn.innerText();
+    const memberCount = btnText.match(/(\d+)/)?.[1];
+    expect(memberCount).toBeTruthy();
+
+    await viewAllMembersBtn.click();
+    await expect(page.getByText(`Menampilkan anggota unit Sarpras (${memberCount} pengguna)`)).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText(convertedUserEmail)).toBeVisible();
+    await expect(page.getByText(extraMemberEmail)).toBeVisible();
+    await expect(page.getByText('siswa@student.smktelkom-mlg.sch.id')).toHaveCount(0);
+    await expect(page.getByText('pic.kurikulum@moklet.sch.id')).toHaveCount(0);
+    await page.screenshot({ path: 'test-results/screenshots/03b-unit-members-filtered.png' });
+
+    // Clear unit filter to restore full list
+    await page.getByRole('button', { name: /Tampilkan Semua Pengguna/i }).click();
+    await expect(page.getByText(/Menampilkan anggota unit/i)).toHaveCount(0);
   });
 
-  test('2. PIC_SARPRAS sees only Sarpras complaints, can manage categories and reopen, and is blocked from Superadmin/other units', async ({ page }) => {
+  test('2. UNIT_PIC (pic.sarpra) sees only Sarpras complaints, can manage categories and reopen, and is blocked from Superadmin/other units', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    const sarpraToken = await uiLoginAndGetToken(page, 'pic.sarpra@moklet.sch.id', 'Password@123');
+    // Login WITHOUT ?redirect= query param to verify staff roles automatically redirect to /dashboard
+    const sarpraToken = await uiLoginAndGetToken(page, 'pic.sarpra@moklet.sch.id', 'Password@123', '');
 
-    // Must be on UnitDashboard, NOT AdminDashboard
+    // Must be on UnitDashboard, NOT AdminDashboard, with "Kelola Pengaduan Unit" visible in sidebar
     await expect(page.getByRole('heading', { name: 'Dashboard Unit' })).toBeVisible({ timeout: 10000 });
-    await expect(page.getByText('PIC Sarpras').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /Kelola Pengaduan Unit/i })).toBeVisible();
+    await expect(page.getByText('PIC Unit').first()).toBeVisible();
     await expect(page.getByRole('button', { name: /Manajemen Pengguna/i })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /WhatsApp Bot/i })).toHaveCount(0);
 
@@ -202,10 +251,10 @@ test.describe('Per-unit PIC roles, restricted SUPER_PIC, and AddMemberModal text
     await reopenBtn.click();
     await expect(page.getByText(/SEDANG DIPROSES/i)).toBeVisible({ timeout: 10000 });
 
-    // Backend permission checks for PIC_SARPRAS
+    // Backend permission checks for UNIT_PIC (pic.sarpra)
     const headers = { Authorization: `Bearer ${sarpraToken}` };
     const meRes = await fetch(`${API_URL}/users/me`, { headers });
-    expect((await meRes.json()).role).toBe('PIC_SARPRAS');
+    expect((await meRes.json()).role).toBe('UNIT_PIC');
 
     expect((await fetch(`${API_URL}/users`, { headers })).status).toBe(403);
     expect((await fetch(`${API_URL}/stats`, { headers })).status).toBe(403);
@@ -213,6 +262,10 @@ test.describe('Per-unit PIC roles, restricted SUPER_PIC, and AddMemberModal text
     expect((await fetch(`${API_URL}/whatsapp/status`, { headers })).status).toBe(403);
     expect((await fetch(`${API_URL}/complaints/${kurikulumComplaintId}/detail-admin`, { headers })).status).toBe(403);
     expect((await fetch(`${API_URL}/complaints/${sarpraComplaintId}`, { method: 'DELETE', headers })).status).toBe(403);
+
+    // Public navbar (/) must clearly display "Kelola Pengaduan Unit" for PIC roles
+    await page.goto(`${BASE_URL}/`);
+    await expect(page.getByRole('link', { name: /Kelola Pengaduan Unit/i }).first()).toBeVisible({ timeout: 10000 });
   });
 
   test('3. SUPER_PIC is restricted to Umum (ISO) only and has zero Superadmin privileges', async ({ page }) => {

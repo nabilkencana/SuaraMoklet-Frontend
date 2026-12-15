@@ -52,7 +52,7 @@ export default function LoginForm() {
       const isUnitOrAdmin = isStaffRole(user?.role);
       const isUser = user?.role === "USER";
       let finalRedirect = redirectUrl;
-      if (isUnitOrAdmin && (redirectUrl === "/dashboard" || redirectUrl === "/complaints" || redirectUrl === "/unit" || redirectUrl === "/unit/complaints")) {
+      if (isUnitOrAdmin && (redirectUrl === "/" || redirectUrl === "/dashboard" || redirectUrl === "/complaints" || redirectUrl === "/unit" || redirectUrl === "/unit/complaints")) {
         finalRedirect = "/dashboard";
       } else if (isUser && redirectUrl === "/") {
         finalRedirect = "/";
@@ -84,7 +84,7 @@ export default function LoginForm() {
       const isUnitOrAdmin = isStaffRole(response.user.role);
       const isUser = response.user.role === "USER";
       let finalRedirect = redirectUrl;
-      if (isUnitOrAdmin && (redirectUrl === "/dashboard" || redirectUrl === "/complaints" || redirectUrl === "/unit" || redirectUrl === "/unit/complaints")) {
+      if (isUnitOrAdmin && (redirectUrl === "/" || redirectUrl === "/dashboard" || redirectUrl === "/complaints" || redirectUrl === "/unit" || redirectUrl === "/unit/complaints")) {
         finalRedirect = "/dashboard";
       } else if (isUser && redirectUrl === "/") {
         finalRedirect = "/";

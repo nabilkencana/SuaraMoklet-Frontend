@@ -19,6 +19,8 @@ interface WhatsAppStatusCardProps {
   waQrExpired: boolean;
   waUser: any;
   runtimeStr: string;
+  waError?: string | null;
+  onRefreshStatus?: () => void;
   onInit: () => void;
   onCancel: () => void;
   onDisconnect: () => void;
@@ -32,6 +34,8 @@ export default function WhatsAppStatusCard({
   waQrExpired,
   waUser,
   runtimeStr,
+  waError,
+  onRefreshStatus,
   onInit,
   onCancel,
   onDisconnect,
@@ -42,12 +46,35 @@ export default function WhatsAppStatusCard({
         <div className="h-20 w-20 bg-slate-100 rounded-full flex items-center justify-center mb-2">
           <Bot className="h-10 w-10 text-slate-400" />
         </div>
-        <div className="space-y-2 max-w-sm">
+        <div className="space-y-2 max-w-md">
           <h3 className="text-lg font-bold text-slate-800">Status: OFFLINE</h3>
           <p className="text-sm text-slate-500">
-            Layanan WhatsApp saat ini sedang tidak tersedia atau dalam masa pemeliharaan. Silakan
-            hubungi tim dukungan teknis untuk bantuan lebih lanjut.
+            Layanan WhatsApp Gateway sedang tidak dapat dijangkau dari backend. Pastikan service bot WhatsApp berjalan dan konfigurasi WA_BOT_URL &amp; WA_BOT_API_KEY sesuai.
           </p>
+          {waError && (
+            <p className="text-xs font-mono bg-red-50 text-red-700 border border-red-200 rounded-xl px-3 py-2 break-words">
+              {waError}
+            </p>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+          {onRefreshStatus && (
+            <button
+              onClick={onRefreshStatus}
+              disabled={isWaLoading}
+              className="h-10 px-5 border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-bold rounded-xl transition-all cursor-pointer disabled:opacity-50"
+            >
+              Muat Ulang Status
+            </button>
+          )}
+          <button
+            onClick={onInit}
+            disabled={isWaLoading}
+            className="h-10 px-5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
+          >
+            {isWaLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <QrCode className="h-4 w-4" />}
+            <span>Coba Hubungkan</span>
+          </button>
         </div>
       </div>
     );

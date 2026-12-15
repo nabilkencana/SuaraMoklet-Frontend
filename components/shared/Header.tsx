@@ -12,6 +12,7 @@ import {
 import { useAuthStore } from "@/app/store/auth.store";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { getRoleDisplayLabel, isStaffRole } from "@/lib/roles";
 import NotificationBell from "@/components/notifications/NotificationBell";
 
 export default function Header() {
@@ -114,11 +115,11 @@ export default function Header() {
   };
 
   // Dynamic max width on desktop for notch compactness with ample room for logged in users
-  const isPrivileged = mounted && isAuthenticated && user && user.role !== "USER";
+  const isPrivileged = mounted && isAuthenticated && user && isStaffRole(user.role);
   const targetMaxWidth = !mounted || !isAuthenticated
     ? (scrolled ? 860 : 1060)
     : isPrivileged
-    ? (scrolled ? 1160 : 1240)
+    ? (scrolled ? 1240 : 1320)
     : (scrolled ? 1040 : 1160);
 
   // Chrome fixed (desktop navbar, backdrop & island mobile) di-portal ke #fixed-layer
@@ -242,19 +243,19 @@ export default function Header() {
                 />
               </form>
 
-              {/* Kelola Badge (Admin / Unit PIC) */}
-              {mounted && isAuthenticated && user && user.role !== "USER" && (
+              {/* Kelola Pengaduan Unit / Dashboard Admin Badge */}
+              {mounted && isAuthenticated && user && isStaffRole(user.role) && (
                 <Link
                   href="/dashboard"
                   className={cn(
-                    "h-8 px-2.5 lg:px-3 flex items-center gap-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer shrink-0",
+                    "h-8 px-2.5 lg:px-3 flex items-center gap-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer shrink-0 whitespace-nowrap",
                     pathname === "/dashboard"
                       ? "bg-red-600 text-white border-red-600 shadow-sm"
                       : "bg-red-50 text-red-600 border-red-100 hover:bg-red-100"
                   )}
                 >
                   <Settings className="h-3.5 w-3.5 shrink-0" style={{ animation: "spin 8s linear infinite" }} />
-                  <span>Kelola</span>
+                  <span>{user.role === "SUPERADMIN" ? "Dashboard Admin" : "Kelola Pengaduan Unit"}</span>
                 </Link>
               )}
 
@@ -473,11 +474,11 @@ export default function Header() {
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="text-[13.5px] font-bold text-slate-900 truncate leading-tight">{user.name}</p>
-                          <p className="text-[11px] text-slate-400 capitalize">{user.role?.toLowerCase()}</p>
+                          <p className="text-[11px] text-slate-400">{getRoleDisplayLabel(user.role, user.userType)}</p>
                         </div>
                       </div>
 
-                      {user.role !== "USER" && (
+                      {isStaffRole(user.role) && (
                         <Link
                           href="/dashboard"
                           onClick={() => setMobileOpen(false)}
@@ -487,7 +488,7 @@ export default function Header() {
                           )}
                         >
                           <Settings className="h-4 w-4 text-slate-500" />
-                          <span>Dashboard Kelola</span>
+                          <span>{user.role === "SUPERADMIN" ? "Dashboard Admin" : "Kelola Pengaduan Unit"}</span>
                         </Link>
                       )}
 

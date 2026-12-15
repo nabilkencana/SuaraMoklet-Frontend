@@ -154,7 +154,8 @@ export default function GoogleLoginButton() {
         let finalRedirect = redirectUrl;
         if (
           isUnitOrAdmin &&
-          (redirectUrl === "/dashboard" ||
+          (redirectUrl === "/" ||
+            redirectUrl === "/dashboard" ||
             redirectUrl === "/complaints" ||
             redirectUrl === "/unit" ||
             redirectUrl === "/unit/complaints")
