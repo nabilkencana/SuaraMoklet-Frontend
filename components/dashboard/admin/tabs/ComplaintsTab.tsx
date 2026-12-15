@@ -269,7 +269,7 @@ export default function ComplaintsTab({
                           <Eye className="h-4.5 w-4.5" />
                         </button>
 
-                        {(user?.role === "SUPERADMIN" || user?.role === "SUPER_PIC") && (
+                        {user?.role === "SUPERADMIN" && (
                           <button
                             onClick={() => onDelete(c.id)}
                             className="h-8 w-8 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg flex items-center justify-center cursor-pointer transition-colors"

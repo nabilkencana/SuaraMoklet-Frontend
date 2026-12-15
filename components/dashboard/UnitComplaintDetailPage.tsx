@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/app/store/auth.store";
-import { useRoleViewStore } from "@/app/store/role-view.store";
+import { isStaffRole } from "@/lib/roles";
 import { Loader2 } from "lucide-react";
 import imageCompression from "browser-image-compression";
 import { toast } from "sonner";
@@ -29,7 +29,6 @@ import PublishCategoryModal from "./admin/modals/PublishCategoryModal";
 export default function UnitComplaintDetailPage({ complaintId }: { complaintId: string }) {
   const router = useRouter();
   const { user, isAuthenticated } = useAuthStore();
-  const { activeView } = useRoleViewStore();
   const [mounted, setMounted] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [activeSidebarTab, setActiveSidebarTab] = useState<"dashboard" | "keluhan">("keluhan");
@@ -113,7 +112,7 @@ export default function UnitComplaintDetailPage({ complaintId }: { complaintId: 
         loadedComments = [];
       }
 
-      if (user?.role === "SUPERADMIN" || user?.role === "SUPER_PIC") {
+      if (isStaffRole(user?.role)) {
         const u = await apiClient.units.getAll();
         setAvailableUnits(u);
       }
@@ -149,13 +148,7 @@ export default function UnitComplaintDetailPage({ complaintId }: { complaintId: 
         router.push("/login");
         return;
       }
-      if (
-        user &&
-        user.role !== "SUPERADMIN" &&
-        user.role !== "SUPER_PIC" &&
-        user.role !== "UNIT_PIC" &&
-        user.role !== "UNIT_MEMBER"
-      ) {
+      if (user && !isStaffRole(user.role)) {
         router.push("/login");
         return;
       }
@@ -393,7 +386,7 @@ export default function UnitComplaintDetailPage({ complaintId }: { complaintId: 
       setIsForwardModalOpen(false);
       setForwardNote("");
       
-      if (user?.role === "UNIT_PIC" || user?.role === "UNIT_MEMBER") {
+      if (user?.role !== "SUPERADMIN") {
         router.push("/dashboard");
       } else {
         loadComplaintData();
@@ -467,7 +460,7 @@ export default function UnitComplaintDetailPage({ complaintId }: { complaintId: 
   if (!mounted || isLoading || !complaint) {
     return (
       <div className="h-screen w-screen flex overflow-hidden bg-slate-50 font-sans text-slate-800">
-        {user?.role === "SUPERADMIN" || (user?.role === "SUPER_PIC" && activeView === "admin") ? (
+        {user?.role === "SUPERADMIN" ? (
           <AdminSidebar activeTab="complaints" />
         ) : (
           <UnitSidebar activeTab={activeSidebarTab} />
@@ -487,7 +480,7 @@ export default function UnitComplaintDetailPage({ complaintId }: { complaintId: 
   return (
     <div className="h-screen w-screen flex overflow-hidden bg-slate-50 font-sans text-slate-800">
       {/* Dynamic Sidebar based on role */}
-      {user?.role === "SUPERADMIN" || (user?.role === "SUPER_PIC" && activeView === "admin") ? (
+      {user?.role === "SUPERADMIN" ? (
         <AdminSidebar activeTab="complaints" />
       ) : (
         <UnitSidebar activeTab={activeSidebarTab} />

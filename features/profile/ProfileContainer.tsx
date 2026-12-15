@@ -5,13 +5,19 @@ import { User, Mail, Phone, ShieldCheck, Clock, Settings } from "lucide-react";
 import useProfile from "@/hooks/useProfile";
 import { apiClient } from "@/lib/api";
 import { toast } from "sonner";
+import { isAdminOrPicRole } from "@/lib/roles";
 import ChangePasswordCard from "./ChangePasswordCard";
 
 const ROLE_LABEL: Record<string, string> = {
   USER: "Pengguna",
   UNIT_MEMBER: "Anggota Unit",
   UNIT_PIC: "PIC Unit",
-  SUPER_PIC: "Super PIC",
+  PIC_SARPRAS: "PIC Sarpras",
+  PIC_KURIKULUM: "PIC Kurikulum",
+  PIC_KESISWAAN: "PIC Kesiswaan",
+  PIC_HUBINKOM: "PIC Hubinkom",
+  PIC_TATA_USAHA: "PIC Tata Usaha",
+  SUPER_PIC: "Super PIC (ISO)",
   SUPERADMIN: "Super Admin",
 };
 
@@ -26,6 +32,11 @@ const ROLE_COLOR: Record<string, string> = {
   USER: "bg-blue-50 text-blue-600 border border-blue-200",
   UNIT_MEMBER: "bg-amber-50 text-amber-600 border border-amber-200",
   UNIT_PIC: "bg-red-50 text-red-600 border border-red-200",
+  PIC_SARPRAS: "bg-red-50 text-red-600 border border-red-200",
+  PIC_KURIKULUM: "bg-red-50 text-red-600 border border-red-200",
+  PIC_KESISWAAN: "bg-red-50 text-red-600 border border-red-200",
+  PIC_HUBINKOM: "bg-red-50 text-red-600 border border-red-200",
+  PIC_TATA_USAHA: "bg-red-50 text-red-600 border border-red-200",
   SUPER_PIC: "bg-purple-50 text-purple-600 border border-purple-200",
   SUPERADMIN: "bg-slate-800 text-white border border-slate-700",
 };
@@ -55,7 +66,7 @@ export default function ProfileContainer() {
   const [preferences, setPreferences] = useState<Record<string, boolean>>({});
   const [isSavingPrefs, setIsSavingPrefs] = useState(false);
 
-  const isPIC = profile && ["UNIT_PIC", "SUPER_PIC", "SUPERADMIN"].includes(profile.user.role);
+  const isPIC = profile && isAdminOrPicRole(profile.user.role);
 
   useEffect(() => {
     if (isPIC) {

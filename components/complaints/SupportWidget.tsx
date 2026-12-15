@@ -30,7 +30,7 @@ export default function SupportWidget({
   const [dislikeCount, setDislikeCount] = useState<number>(dislikes);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const isPrivileged = user?.role === "SUPERADMIN" || user?.role === "SUPER_PIC";
+  const isPrivileged = user?.role === "SUPERADMIN";
 
   // Initialize from backend & local state
   useEffect(() => {

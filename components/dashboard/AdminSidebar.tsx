@@ -12,7 +12,6 @@ import {
   ScrollText
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useAuthStore } from "@/app/store/auth.store";
 import RoleSwitchToggle from "@/components/dashboard/RoleSwitchToggle";
 
 type AdminTab = "dashboard" | "complaints" | "units" | "members" | "whatsapp" | "audit_logs";
@@ -32,8 +31,6 @@ export default function AdminSidebar({
   hasIsoNotification = false,
   hasAdminNotification = false,
 }: AdminSidebarProps) {
-  const { user } = useAuthStore();
-  const isSuperPic = user?.role === "SUPER_PIC";
   const router = useRouter();
 
   const handleTabClick = (tab: AdminTab) => {

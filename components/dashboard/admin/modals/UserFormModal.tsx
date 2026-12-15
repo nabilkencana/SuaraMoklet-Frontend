@@ -152,7 +152,14 @@ export default function UserFormModal({
                 className="w-full h-11 px-4 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-red-400 transition-colors bg-slate-50 focus:bg-white"
               >
                 <option value="USER">User</option>
-                <option value="SUPER_PIC">Super PIC</option>
+                <option value="UNIT_MEMBER">Anggota Unit</option>
+                <option value="UNIT_PIC">PIC Unit</option>
+                <option value="PIC_SARPRAS">PIC Sarpras</option>
+                <option value="PIC_KURIKULUM">PIC Kurikulum</option>
+                <option value="PIC_KESISWAAN">PIC Kesiswaan</option>
+                <option value="PIC_HUBINKOM">PIC Hubinkom</option>
+                <option value="PIC_TATA_USAHA">PIC Tata Usaha</option>
+                <option value="SUPER_PIC">Super PIC (Umum / ISO)</option>
                 <option value="SUPERADMIN">Superadmin</option>
               </select>
             </div>

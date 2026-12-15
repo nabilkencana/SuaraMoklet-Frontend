@@ -4,12 +4,9 @@ import { isHttpOnlyMode } from "@/lib/auth-mode";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-export type UserRole =
-  | "SUPERADMIN"
-  | "SUPER_PIC"
-  | "UNIT_PIC"
-  | "UNIT_MEMBER"
-  | "USER";
+import type { UserRole } from "@/lib/roles";
+
+export type { UserRole };
 
 export interface AuthUser {
   id: string;

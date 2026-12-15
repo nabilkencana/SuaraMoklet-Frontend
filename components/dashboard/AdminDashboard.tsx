@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/app/store/auth.store";
-import { useRoleViewStore } from "@/app/store/role-view.store";
+import { getRoleDisplayLabel, ROLE_DEFAULT_UNIT_NAME } from "@/lib/roles";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { apiClient, mapBackendUnitToFrontend } from "@/lib/api";
@@ -36,7 +36,6 @@ import PublishCategoryModal from "./admin/modals/PublishCategoryModal";
 export default function AdminDashboard() {
   const router = useRouter();
   const { user, isAuthenticated } = useAuthStore();
-  const { activeView } = useRoleViewStore();
   const [mounted, setMounted] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -257,14 +256,14 @@ export default function AdminDashboard() {
 
   // Auth Guard
   useEffect(() => {
-    if (mounted && (!isAuthenticated || (user?.role !== "SUPERADMIN" && user?.role !== "SUPER_PIC"))) {
+    if (mounted && (!isAuthenticated || user?.role !== "SUPERADMIN")) {
       router.replace("/complaints");
     }
   }, [mounted, isAuthenticated, user, router]);
 
   // Load data on mount / tab change
   useEffect(() => {
-    if (mounted && isAuthenticated && (user?.role === "SUPERADMIN" || user?.role === "SUPER_PIC")) {
+    if (mounted && isAuthenticated && user?.role === "SUPERADMIN") {
       const timer = setTimeout(() => {
         fetchData();
       }, 0);
@@ -710,23 +709,13 @@ export default function AdminDashboard() {
 
   // Formatted & Filtered Users
   const allUsers: AdminUserRow[] = allDbUsers.map((u) => {
-    let roleName = "User";
-    if (u.role === "SUPERADMIN") roleName = "Superadmin";
-    else if (u.role === "SUPER_PIC") roleName = "Super PIC";
-    else if (u.role === "UNIT_PIC") roleName = "PIC Unit";
-    else if (u.role === "UNIT_MEMBER") roleName = "Anggota Unit";
-    else if (u.role === "USER") {
-      if (u.userType === "SISWA") roleName = "Siswa";
-      else if (u.userType === "GURU") roleName = "Guru";
-      else if (u.userType === "ORANGTUA") roleName = "Orangtua";
-      else if (u.userType === "KARYAWAN") roleName = "Karyawan";
-    }
+    const roleName = getRoleDisplayLabel(u.role, u.userType);
 
     let unitName = "Umum";
     if (u.unitMemberships && u.unitMemberships.length > 0) {
       unitName = u.unitMemberships.map((m: any) => m.unit?.name).join(", ");
-    } else if (u.role === "SUPERADMIN" || u.role === "SUPER_PIC") {
-      unitName = "ISO";
+    } else if (ROLE_DEFAULT_UNIT_NAME[u.role]) {
+      unitName = ROLE_DEFAULT_UNIT_NAME[u.role];
     }
 
     return {
@@ -772,7 +761,7 @@ export default function AdminDashboard() {
   // Ada keluhan OPEN yang belum selesai = Admin perlu aksi
   const hasAdminNotification = complaints.some((c) => c.status === "OPEN");
 
-  if (!mounted || !isAuthenticated || (user?.role !== "SUPERADMIN" && user?.role !== "SUPER_PIC")) {
+  if (!mounted || !isAuthenticated || user?.role !== "SUPERADMIN") {
     return (
       <div className="h-screen w-screen overflow-hidden bg-[#f9f9f9] flex font-sans antialiased text-slate-800">
         <AdminSidebar
@@ -810,7 +799,7 @@ export default function AdminDashboard() {
                   {user?.name || "Admin ISO"}
                 </span>
                 <span className="block text-[10px] font-medium text-slate-400 uppercase tracking-wider">
-                  {user?.role === "SUPERADMIN" ? "Superadmin" : "Super PIC"}
+                  Superadmin
                 </span>
               </div>
               <div className="h-9 w-9 rounded-full bg-[#b61722] text-white flex items-center justify-center font-bold text-sm shadow-sm select-none">

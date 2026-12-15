@@ -12,7 +12,7 @@ export default function ComplaintHeader({ userRole }: ComplaintHeaderProps) {
     <div className="space-y-4">
       {/* Breadcrumbs */}
       <div className="flex items-center gap-1.5 text-[10px] text-slate-400 font-bold uppercase tracking-wider">
-        {userRole === "SUPERADMIN" || userRole === "SUPER_PIC" ? (
+        {userRole === "SUPERADMIN" ? (
           <>
             <button
               onClick={() => {

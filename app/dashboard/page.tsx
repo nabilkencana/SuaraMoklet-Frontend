@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/app/store/auth.store";
-import { useRoleViewStore } from "@/app/store/role-view.store";
+import { isStaffRole } from "@/lib/roles";
 import FullScreenLoader from "@/components/shared/FullScreenLoader";
 
 import AdminDashboard from "@/components/dashboard/AdminDashboard";
@@ -14,7 +14,6 @@ let isAppHydrated = false;
 export default function DashboardPage() {
   const router = useRouter();
   const { user, isAuthenticated } = useAuthStore();
-  const { activeView } = useRoleViewStore();
   const [mounted, setMounted] = useState(isAppHydrated);
 
   useEffect(() => {
@@ -41,17 +40,8 @@ export default function DashboardPage() {
     return <AdminDashboard />;
   }
 
-  // SUPER_PIC → bisa toggle antara iso view (UnitDashboard) dan admin view (AdminDashboard)
-  if (user?.role === "SUPER_PIC") {
-    if (activeView === "iso") {
-      // Tampilan seperti PIC biasa / ketua PIC
-      return <UnitDashboard />;
-    }
-    // Tampilan Super Admin penuh
-    return <AdminDashboard />;
-  }
-
-  if (user?.role === "UNIT_PIC" || user?.role === "UNIT_MEMBER") {
+  // Semua PIC per unit (termasuk SUPER_PIC untuk Umum/ISO) dan UNIT_MEMBER → UnitDashboard
+  if (isStaffRole(user?.role)) {
     return <UnitDashboard />;
   }
 

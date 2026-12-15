@@ -9,6 +9,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { apiClient } from "@/lib/api";
 import { useAuthStore } from "@/app/store/auth.store";
+import { isStaffRole } from "@/lib/roles";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import GoogleLoginButton from "@/components/auth/GoogleLoginButton";
@@ -48,7 +49,7 @@ export default function LoginForm() {
   // Redirect if already logged in
   useEffect(() => {
     if (isAuthenticated) {
-      const isUnitOrAdmin = user?.role === "UNIT_PIC" || user?.role === "UNIT_MEMBER" || user?.role === "SUPERADMIN" || user?.role === "SUPER_PIC";
+      const isUnitOrAdmin = isStaffRole(user?.role);
       const isUser = user?.role === "USER";
       let finalRedirect = redirectUrl;
       if (isUnitOrAdmin && (redirectUrl === "/dashboard" || redirectUrl === "/complaints" || redirectUrl === "/unit" || redirectUrl === "/unit/complaints")) {
@@ -80,7 +81,7 @@ export default function LoginForm() {
       toast.success(`Selamat datang kembali, ${response.user.name}!`, {
         description: "Login berhasil.",
       });
-      const isUnitOrAdmin = response.user.role === "UNIT_PIC" || response.user.role === "UNIT_MEMBER" || response.user.role === "SUPERADMIN" || response.user.role === "SUPER_PIC";
+      const isUnitOrAdmin = isStaffRole(response.user.role);
       const isUser = response.user.role === "USER";
       let finalRedirect = redirectUrl;
       if (isUnitOrAdmin && (redirectUrl === "/dashboard" || redirectUrl === "/complaints" || redirectUrl === "/unit" || redirectUrl === "/unit/complaints")) {

@@ -133,9 +133,17 @@ export default function MembersTab({
             <option value="All">Semua Role</option>
             <option value="Siswa">Siswa</option>
             <option value="Guru">Guru</option>
+            <option value="Karyawan">Karyawan</option>
             <option value="Orangtua">Orangtua</option>
+            <option value="PIC Sarpras">PIC Sarpras</option>
+            <option value="PIC Kurikulum">PIC Kurikulum</option>
+            <option value="PIC Kesiswaan">PIC Kesiswaan</option>
+            <option value="PIC Hubinkom">PIC Hubinkom</option>
+            <option value="PIC Tata Usaha">PIC Tata Usaha</option>
             <option value="PIC Unit">PIC Unit</option>
+            <option value="Super PIC (ISO)">Super PIC (ISO)</option>
             <option value="Anggota Unit">Anggota Unit</option>
+            <option value="Superadmin">Superadmin</option>
           </select>
 
           <select

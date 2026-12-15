@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/app/store/auth.store";
+import { getRoleDisplayLabel, isAnyPicRole, isStaffRole } from "@/lib/roles";
 import {
   Loader2,
   Mail,
@@ -204,14 +205,14 @@ export default function UnitDashboard() {
 
   // Auth guard
   useEffect(() => {
-    if (mounted && (!isAuthenticated || (user?.role !== "UNIT_PIC" && user?.role !== "UNIT_MEMBER" && user?.role !== "SUPERADMIN" && user?.role !== "SUPER_PIC"))) {
+    if (mounted && (!isAuthenticated || !isStaffRole(user?.role))) {
       router.replace("/complaints");
     }
   }, [mounted, isAuthenticated, user, router]);
 
   // Load data
   useEffect(() => {
-    if (mounted && isAuthenticated && (user?.role === "UNIT_PIC" || user?.role === "UNIT_MEMBER" || user?.role === "SUPERADMIN" || user?.role === "SUPER_PIC")) {
+    if (mounted && isAuthenticated && isStaffRole(user?.role)) {
       fetchComplaints();
     }
   }, [mounted, isAuthenticated, user, activeTab, fetchComplaints]);
@@ -276,7 +277,7 @@ export default function UnitDashboard() {
     }
   }
 
-  if (!mounted || !isAuthenticated || (user?.role !== "UNIT_PIC" && user?.role !== "UNIT_MEMBER" && user?.role !== "SUPERADMIN" && user?.role !== "SUPER_PIC")) {
+  if (!mounted || !isAuthenticated || !isStaffRole(user?.role)) {
     return (
       <div className="flex h-screen w-screen overflow-hidden bg-[#f9f9f9] font-sans antialiased text-slate-800">
         <UnitSidebar activeTab={activeTab} onTabChange={setActiveTab} />
@@ -306,7 +307,7 @@ export default function UnitDashboard() {
                   {user?.name || "PIC Unit"}
                 </span>
                 <span className="block text-[10px] font-medium text-slate-400 uppercase tracking-wider">
-                  {user?.role === "UNIT_PIC" ? "Ketua PIC" : user?.role === "SUPER_PIC" ? "Koordinator ISO" : "Anggota PIC"}
+                  {getRoleDisplayLabel(user?.role)}
                 </span>
               </div>
               <div className="h-9 w-9 rounded-full bg-[#b61722] text-white flex items-center justify-center font-bold text-sm shadow-sm select-none">
@@ -405,7 +406,7 @@ export default function UnitDashboard() {
                     <th className="pb-3 font-semibold">Pelapor</th>
                     <th className="pb-3 font-semibold">Status</th>
                     <th className="pb-3 font-semibold">Tanggal</th>
-                    {user?.role === "UNIT_PIC" && (
+                    {isAnyPicRole(user?.role) && (
                       <th className="pb-3 font-semibold">Visibility</th>
                     )}
                     <th className="pb-3 text-right pr-2 font-semibold">Aksi</th>
@@ -487,7 +488,7 @@ export default function UnitDashboard() {
                             </span>
                           </td>
                           <td className="py-4 font-semibold text-slate-500">{formatDate(c.createdAt)}</td>
-                          {user?.role === "UNIT_PIC" && (
+                          {isAnyPicRole(user?.role) && (
                             <td className="py-4">
                               <button
                                 onClick={() => handleToggleVisibility(c)}

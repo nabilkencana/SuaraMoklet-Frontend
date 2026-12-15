@@ -19,29 +19,35 @@ import type { NextRequest } from "next/server";
 // JWT_SECRET tidak boleh ada di frontend. Verifikasi signature dilakukan
 // di setiap API call oleh backend. Fungsi ini hanya membaca claims & cek expiry.
 
-type UserRole = "SUPERADMIN" | "SUPER_PIC" | "UNIT_PIC" | "UNIT_MEMBER" | "USER";
+import type { UserRole } from "@/lib/roles";
+import { STAFF_ROLES } from "@/lib/roles";
 
 // ─── Route access map ─────────────────────────────────────────────────────────
 
-const ROLE_ROUTES: Record<string, UserRole[]> = {
-  "/dashboard":          ["SUPERADMIN", "SUPER_PIC", "UNIT_PIC", "UNIT_MEMBER"],
-  "/unit":               ["SUPERADMIN", "UNIT_PIC", "UNIT_MEMBER"],
+const ROLE_ROUTES: Record<string, readonly UserRole[]> = {
+  "/dashboard":          STAFF_ROLES,
+  "/unit":               STAFF_ROLES,
   "/iso":                ["SUPER_PIC"],
   "/admin":              ["SUPERADMIN"],
-  "/complaints/create":  ["USER", "SUPERADMIN", "SUPER_PIC", "UNIT_PIC", "UNIT_MEMBER"],
-  "/complaints":         ["USER", "SUPERADMIN", "SUPER_PIC", "UNIT_PIC", "UNIT_MEMBER"],
-  "/profile":            ["USER", "SUPERADMIN", "SUPER_PIC", "UNIT_PIC", "UNIT_MEMBER"],
-  "/search":             ["USER", "SUPERADMIN", "SUPER_PIC", "UNIT_PIC", "UNIT_MEMBER"],
+  "/complaints/create":  ["USER", ...STAFF_ROLES],
+  "/complaints":         ["USER", ...STAFF_ROLES],
+  "/profile":            ["USER", ...STAFF_ROLES],
+  "/search":             ["USER", ...STAFF_ROLES],
 };
 
 const GUEST_ONLY = ["/login", "/register"];
 
 const ROLE_DEFAULT_REDIRECT: Record<UserRole, string> = {
-  SUPERADMIN:   "/dashboard",
-  SUPER_PIC:    "/dashboard",
-  UNIT_PIC:     "/dashboard",
-  UNIT_MEMBER:  "/dashboard",
-  USER:         "/complaints",
+  SUPERADMIN:     "/dashboard",
+  SUPER_PIC:      "/dashboard",
+  UNIT_PIC:       "/dashboard",
+  PIC_SARPRAS:    "/dashboard",
+  PIC_KURIKULUM:  "/dashboard",
+  PIC_KESISWAAN:  "/dashboard",
+  PIC_HUBINKOM:   "/dashboard",
+  PIC_TATA_USAHA: "/dashboard",
+  UNIT_MEMBER:    "/dashboard",
+  USER:           "/complaints",
 };
 
 // ─── JWT decode (edge-compatible) ─────────────────────────────────────────────

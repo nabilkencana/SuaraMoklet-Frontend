@@ -3,6 +3,7 @@ import { X, Save, Plus, Trash2, Edit2, Check, Hash } from "lucide-react";
 import { apiClient } from "@/lib/api";
 import { toast } from "sonner";
 import { useAuthStore } from "@/app/store/auth.store";
+import { isAdminOrPicRole } from "@/lib/roles";
 
 interface PublishCategoryModalProps {
   isOpen: boolean;
@@ -146,7 +147,7 @@ export default function PublishCategoryModal({
               <label className="text-xs font-bold text-slate-700 uppercase tracking-wide">
                 Kategori Topik
               </label>
-              {(user?.role === "SUPERADMIN" || user?.role === "SUPER_PIC") && (
+              {isAdminOrPicRole(user?.role) && (
                 <button
                   type="button"
                   onClick={() => setIsAdding(!isAdding)}

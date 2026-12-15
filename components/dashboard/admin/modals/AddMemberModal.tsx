@@ -122,7 +122,7 @@ export default function AddMemberModal({
               htmlFor="modalIsPicCheck"
               className="text-xs font-bold text-slate-600 cursor-pointer select-none"
             >
-              Jadikan PIC Utama
+              Jadikan PIC Setiap Unit
             </label>
           </div>
 

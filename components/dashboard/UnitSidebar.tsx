@@ -15,8 +15,7 @@ interface UnitSidebarProps {
 
 export default function UnitSidebar({ activeTab, onTabChange }: UnitSidebarProps) {
   const router = useRouter();
-  const { logout, user } = useAuthStore();
-  const isSuperPic = user?.role === "SUPER_PIC";
+  const { logout } = useAuthStore();
 
   const handleLogoutClick = () => {
     logout();

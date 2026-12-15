@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { Complaint, UnitModel } from "@/types/complaint";
 import { UnitMember } from "../types";
 import { mapBackendUnitToFrontend } from "@/lib/api";
+import { getRoleDisplayLabel } from "@/lib/roles";
 import { toast } from "sonner";
 
 interface UnitsTabProps {
@@ -361,7 +362,7 @@ export default function UnitsTab({
                                     {member.name}
                                   </span>
                                   <span className="block text-[10px] text-slate-400 font-medium">
-                                    {member.role || "Staff Member"}
+                                    {member.role ? getRoleDisplayLabel(member.role) : "Staff Member"}
                                   </span>
                                 </div>
                               </div>

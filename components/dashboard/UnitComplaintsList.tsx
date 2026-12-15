@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/app/store/auth.store";
+import { isAnyPicRole, isStaffRole } from "@/lib/roles";
 import {
   Loader2,
   Search,
@@ -125,7 +126,7 @@ export default function UnitComplaintsList({ hideSidebar = false }: { hideSideba
 
   // Load data
   useEffect(() => {
-    if (mounted && isAuthenticated && (user?.role === "UNIT_PIC" || user?.role === "UNIT_MEMBER" || user?.role === "SUPERADMIN" || user?.role === "SUPER_PIC")) {
+    if (mounted && isAuthenticated && isStaffRole(user?.role)) {
       fetchComplaints();
     }
   }, [mounted, isAuthenticated, user, fetchComplaints]);
@@ -193,7 +194,7 @@ export default function UnitComplaintsList({ hideSidebar = false }: { hideSideba
     router.push("/");
   };
 
-  if (!mounted || !isAuthenticated || (user?.role !== "UNIT_PIC" && user?.role !== "UNIT_MEMBER" && user?.role !== "SUPERADMIN" && user?.role !== "SUPER_PIC")) {
+  if (!mounted || !isAuthenticated || !isStaffRole(user?.role)) {
     return null;
   }
 
@@ -418,7 +419,7 @@ export default function UnitComplaintsList({ hideSidebar = false }: { hideSideba
 
                       {/* Action Buttons */}
                       <div className="w-full">
-                        {isNew && user?.role === "UNIT_PIC" && (
+                        {isNew && isAnyPicRole(user?.role) && (
                           <button
                             onClick={(e) => { e.stopPropagation(); handleOpenActionModal(c); }}
                             className="w-full h-10 bg-[#b61722] hover:bg-[#a7151e] text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer active:scale-[0.98]"
@@ -427,7 +428,7 @@ export default function UnitComplaintsList({ hideSidebar = false }: { hideSideba
                             <ArrowRight className="h-4 w-4" />
                           </button>
                         )}
-                        {isProgress && user?.role === "UNIT_PIC" && (
+                        {isProgress && isAnyPicRole(user?.role) && (
                           <button
                             onClick={(e) => { e.stopPropagation(); handleOpenActionModal(c); }}
                             className="w-full h-10 bg-white hover:bg-slate-50 border border-slate-250 text-slate-700 text-xs font-bold rounded-xl flex items-center justify-center transition-all shadow-2xs cursor-pointer active:scale-[0.98]"
@@ -435,7 +436,7 @@ export default function UnitComplaintsList({ hideSidebar = false }: { hideSideba
                             <span>Perbarui Status</span>
                           </button>
                         )}
-                        {(isClosed || user?.role === "UNIT_MEMBER") && (
+                        {(isClosed || !isAnyPicRole(user?.role)) && (
                           <button
                             onClick={(e) => { e.stopPropagation(); router.push(`/dashboard/complaints/${c.id}`); }}
                             className="w-full h-10 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-500 text-xs font-bold rounded-xl flex items-center justify-center transition-all cursor-pointer active:scale-[0.98]"

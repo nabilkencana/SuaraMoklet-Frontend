@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { apiClient } from "@/lib/api";
 import { useAuthStore } from "@/app/store/auth.store";
+import { isStaffRole } from "@/lib/roles";
 
 declare global {
   interface Window {
@@ -147,11 +148,7 @@ export default function GoogleLoginButton() {
           description: "Login dengan Google berhasil.",
         });
 
-        const isUnitOrAdmin =
-          authResult.user.role === "UNIT_PIC" ||
-          authResult.user.role === "UNIT_MEMBER" ||
-          authResult.user.role === "SUPERADMIN" ||
-          authResult.user.role === "SUPER_PIC";
+        const isUnitOrAdmin = isStaffRole(authResult.user.role);
         const isUser = authResult.user.role === "USER";
 
         let finalRedirect = redirectUrl;

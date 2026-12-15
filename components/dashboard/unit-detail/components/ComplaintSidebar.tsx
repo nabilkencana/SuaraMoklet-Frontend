@@ -16,6 +16,7 @@ import {
   Star,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { isAdminOrPicRole } from "@/lib/roles";
 import { Complaint } from "@/types/complaint";
 import { Comment } from "@/types/comment";
 
@@ -370,7 +371,7 @@ export default function ComplaintSidebar({
               <CheckCircle2 className="h-4 w-4" />
               <span>Selesaikan &amp; Beri Solusi</span>
             </button>
-          ) : (user?.role === "SUPERADMIN" || user?.role === "SUPER_PIC") ? (
+          ) : isAdminOrPicRole(user?.role) ? (
             <button
               onClick={onReopenComplaint}
               className="w-full h-11 bg-amber-600 hover:bg-amber-700 active:scale-[0.98] text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer"
