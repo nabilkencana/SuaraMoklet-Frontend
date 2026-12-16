@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import { Loader2, Search, Filter, Calendar as CalendarIcon, Download, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { toast } from "sonner";
 import { apiClient } from "@/lib/api";
-import { cn } from "@/lib/utils";
+import { cn, downloadCsv } from "@/lib/utils";
 
 export default function AuditLogsManager() {
   const [logs, setLogs] = useState<any[]>([]);
@@ -73,16 +73,12 @@ export default function AuditLogsManager() {
           log.user?.role || "-"
         ])
       ];
-      
-      const csvContent = "data:text/csv;charset=utf-8," + csvRows.map(e => e.join(",")).join("\n");
-      const encodedUri = encodeURI(csvContent);
-      const link = document.createElement("a");
-      link.setAttribute("href", encodedUri);
-      link.setAttribute("download", `iso_audit_trail_${new Date().toISOString().split('T')[0]}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      
+
+      downloadCsv(
+        `iso_audit_trail_${new Date().toISOString().split('T')[0]}.csv`,
+        csvRows,
+      );
+
       toast.success("Log berhasil diunduh");
     } catch (err) {
       console.error(err);

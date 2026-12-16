@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/app/store/auth.store";
 import { getRoleDisplayLabel, ROLE_DEFAULT_UNIT_NAME } from "@/lib/roles";
+import { downloadCsv } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { apiClient, mapBackendUnitToFrontend } from "@/lib/api";
@@ -445,7 +446,7 @@ export default function AdminDashboard() {
   // Handler: Forward Complaint
   const handleForwardComplaint = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedComplaintForForward) return;
+    if (!selectedComplaintForForward || !forwardUnitId) return;
 
     try {
       await apiClient.complaints.forward(selectedComplaintForForward.id, {
@@ -454,20 +455,13 @@ export default function AdminDashboard() {
       });
       toast.success("Keluhan berhasil didelegasikan");
       setSelectedComplaintForForward(null);
+      setForwardUnitId("");
       setForwardNote("");
       fetchData();
-    } catch (err) {
-      const targetUnit = units.find((u) => u.id === forwardUnitId);
-      setComplaints((prev) =>
-        prev.map((c) =>
-          c.id === selectedComplaintForForward.id
-            ? { ...c, unit: (targetUnit?.name || "Sarpras") as ComplaintUnit, status: "OPEN" }
-            : c
-        )
-      );
-      toast.success("Keluhan didelegasikan");
-      setSelectedComplaintForForward(null);
-      setForwardNote("");
+    } catch (err: any) {
+      toast.error("Gagal meneruskan keluhan", {
+        description: err?.response?.data?.message || "Terjadi kesalahan pada server",
+      });
     }
   };
 
@@ -523,14 +517,7 @@ export default function AdminDashboard() {
         u.isActive ? "Aktif" : "Tidak Aktif",
       ]),
     ];
-    const csvContent = "data:text/csv;charset=utf-8," + csvRows.map((e) => e.join(",")).join("\n");
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", "data_pengguna.csv");
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadCsv("data_pengguna.csv", csvRows);
     toast.success("Data pengguna berhasil diekspor");
   };
 
@@ -650,14 +637,10 @@ export default function AdminDashboard() {
         ]),
       ];
 
-      const csvContent = "data:text/csv;charset=utf-8," + csvRows.map((e) => e.join(",")).join("\n");
-      const encodedUri = encodeURI(csvContent);
-      const link = document.createElement("a");
-      link.setAttribute("href", encodedUri);
-      link.setAttribute("download", `iso_audit_trail_${new Date().toISOString().split("T")[0]}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      downloadCsv(
+        `iso_audit_trail_${new Date().toISOString().split("T")[0]}.csv`,
+        csvRows,
+      );
 
       toast.success("Log berhasil diunduh");
     } catch (err) {
@@ -743,6 +726,11 @@ export default function AdminDashboard() {
     };
   });
 
+  const selectedFilterUnit = units.find((unit) => unit.id === userUnitFilter);
+  const isIsoFilteredUnit = Boolean(
+    selectedFilterUnit?.name?.toLowerCase().includes("iso")
+  );
+
   const filteredUsers = allUsers.filter((u) => {
     const normSearch = userSearchQuery.toLowerCase();
     const matchesSearch =
@@ -752,16 +740,21 @@ export default function AdminDashboard() {
       u.memberId.toLowerCase().includes(normSearch);
 
     const matchesRole = userRoleFilter === "All" || u.role === userRoleFilter;
-    const matchesUnit = userUnitFilter === "All" || (u.unitIds || []).includes(userUnitFilter);
+    const matchesUnit =
+      userUnitFilter === "All" ||
+      ((u.unitIds || []).includes(userUnitFilter) &&
+        (!isIsoFilteredUnit || u.originalRole === "SUPER_PIC"));
     const matchesStatus = userStatusFilter === "All" || u.status === userStatusFilter;
 
     return matchesSearch && matchesRole && matchesUnit && matchesStatus;
   });
 
-  const totalUserPages = Math.max(1, Math.ceil(filteredUsers.length / userPageSize));
+  const effectiveUserPageSize =
+    userUnitFilter !== "All" ? Math.max(userPageSize, filteredUsers.length) : userPageSize;
+  const totalUserPages = Math.max(1, Math.ceil(filteredUsers.length / effectiveUserPageSize));
   const paginatedUsers = filteredUsers.slice(
-    (userPage - 1) * userPageSize,
-    userPage * userPageSize
+    (userPage - 1) * effectiveUserPageSize,
+    userPage * effectiveUserPageSize
   );
 
   // Notification flags — dipakai untuk dot indikator di RoleSwitchToggle
@@ -944,7 +937,7 @@ export default function AdminDashboard() {
               filteredUsers={filteredUsers}
               userPage={userPage}
               totalUserPages={totalUserPages}
-              userPageSize={userPageSize}
+              userPageSize={effectiveUserPageSize}
               setUserPage={setUserPage}
               onOpenImportModal={() => setIsImportModalOpen(true)}
               onExportUsers={handleExportUsers}

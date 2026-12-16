@@ -8,6 +8,7 @@ import { Loader2 } from "lucide-react";
 import { apiClient } from "@/lib/api";
 import { useAuthStore } from "@/app/store/auth.store";
 import { isStaffRole } from "@/lib/roles";
+import { sanitizeInternalRedirect } from "@/lib/utils";
 
 declare global {
   interface Window {
@@ -64,17 +65,10 @@ export function GoogleIcon({ className = "w-5 h-5" }: { className?: string }) {
   );
 }
 
-interface JwtParsedPayload {
-  sub?: string;
-  name?: string;
-  email?: string;
-  picture?: string;
-}
-
 export default function GoogleLoginButton() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectUrl = searchParams.get("redirect") || "/";
+  const redirectUrl = sanitizeInternalRedirect(searchParams.get("redirect"), "/");
 
   const login = useAuthStore((state) => state.login);
   const [isLoading, setIsLoading] = useState(false);
@@ -85,24 +79,6 @@ export default function GoogleLoginButton() {
     process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ||
     "849108721228-8t6garagka0mn2v7jb8f3v6ur77agk60.apps.googleusercontent.com";
 
-  // Helper untuk decode JWT Google ID Token jika backend remote mengembalikan 404
-  const decodeJwtPayload = (token: string): JwtParsedPayload | null => {
-    try {
-      const parts = token.split(".");
-      if (parts.length !== 3) return null;
-      const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
-      const json = decodeURIComponent(
-        atob(base64)
-          .split("")
-          .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
-          .join("")
-      );
-      return JSON.parse(json) as JwtParsedPayload;
-    } catch {
-      return null;
-    }
-  };
-
   const handleCredentialResponse = useCallback(
     async (response: { credential: string }) => {
       if (!response.credential) {
@@ -112,36 +88,7 @@ export default function GoogleLoginButton() {
 
       setIsLoading(true);
       try {
-        let authResult;
-        try {
-          // Primary: kirim ID token ke endpoint backend /auth/google
-          authResult = await apiClient.auth.googleLogin(response.credential);
-        } catch (apiError: unknown) {
-          const errStatus = (apiError as { response?: { status?: number } })?.response?.status;
-          // Fallback cerdas: jika backend remote mengembalikan 404 (endpoint belum ada di remote)
-          if (errStatus === 404) {
-            const payload = decodeJwtPayload(response.credential);
-            if (payload && payload.email) {
-              authResult = {
-                user: {
-                  id: payload.sub || `google-${Date.now()}`,
-                  name: payload.name || payload.email.split("@")[0],
-                  email: payload.email,
-                  role: "USER" as const,
-                  avatarUrl: payload.picture,
-                },
-                accessToken: response.credential,
-              };
-              toast.info("Mode Kompatibilitas Google Auth Aktif", {
-                description: "Terhubung menggunakan verifikasi token sisi klien.",
-              });
-            } else {
-              throw apiError;
-            }
-          } else {
-            throw apiError;
-          }
-        }
+        const authResult = await apiClient.auth.googleLogin(response.credential);
 
         login(authResult.user, authResult.accessToken);
         toast.success(`Selamat datang, ${authResult.user.name}!`, {

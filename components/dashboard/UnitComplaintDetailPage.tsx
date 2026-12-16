@@ -384,6 +384,7 @@ export default function UnitComplaintDetailPage({ complaintId }: { complaintId: 
       });
       toast.success("Laporan berhasil didelegasikan");
       setIsForwardModalOpen(false);
+      setForwardUnitId("");
       setForwardNote("");
       
       if (user?.role !== "SUPERADMIN") {
@@ -577,7 +578,10 @@ export default function UnitComplaintDetailPage({ complaintId }: { complaintId: 
         forwardUnitId={forwardUnitId}
         forwardNote={forwardNote}
         availableUnits={availableUnits}
-        onClose={() => setIsForwardModalOpen(false)}
+        onClose={() => {
+          setIsForwardModalOpen(false);
+          setForwardUnitId("");
+        }}
         onSelectUnit={setForwardUnitId}
         onChangeNote={setForwardNote}
         onAppendNote={(chip) => setForwardNote(chip)}

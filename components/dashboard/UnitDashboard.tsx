@@ -21,6 +21,7 @@ import {
   EyeOff,
   Star,
   Clock,
+  ChevronDown,
 } from "lucide-react";
 import { toast } from "sonner";
 import { apiClient } from "@/lib/api";
@@ -384,16 +385,20 @@ export default function UnitDashboard() {
             {/* Table Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
               <h2 className="text-sm font-extrabold text-slate-800 uppercase tracking-wider">Daftar Keluhan Masuk</h2>
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="h-10 rounded-xl border border-slate-250 bg-white px-3.5 text-xs font-bold text-slate-650 outline-none focus:border-red-500 cursor-pointer"
-              >
-                <option value="Semua Status">Semua Status</option>
-                <option value="Baru">Baru</option>
-                <option value="Diproses">Diproses</option>
-                <option value="Selesai">Selesai</option>
-              </select>
+              <div className="relative">
+                <select
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  aria-label="Filter Status Keluhan"
+                  className="h-10 appearance-none rounded-xl border border-slate-250 bg-white pl-3.5 pr-9 text-xs font-bold text-slate-650 outline-none focus:border-red-500 cursor-pointer"
+                >
+                  <option value="Semua Status">Semua Status</option>
+                  <option value="Baru">Baru</option>
+                  <option value="Diproses">Diproses</option>
+                  <option value="Selesai">Selesai</option>
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              </div>
             </div>
 
             {/* Table */}

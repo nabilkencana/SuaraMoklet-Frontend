@@ -482,14 +482,12 @@ export const complaintsApi = {
 
   forward: async (id: string, data: { toUnitId?: string; unitId?: string; forwardNote?: string; note?: string }): Promise<Complaint> => {
     const targetUnitId = data.toUnitId || data.unitId || "";
-    const noteText = data.forwardNote || data.note;
-    const payload: Record<string, any> = {
+    const noteText = data.forwardNote ?? data.note;
+    const payload: { toUnitId: string; forwardNote?: string } = {
       toUnitId: targetUnitId,
-      unitId: targetUnitId,
     };
     if (noteText !== undefined) {
       payload.forwardNote = noteText;
-      payload.note = noteText;
     }
     const response = await api.patch<any>(`/complaints/${id}/forward`, payload);
     return mapBackendComplaintToFrontend(response.data);

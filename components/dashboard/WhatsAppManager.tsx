@@ -353,10 +353,10 @@ export default function WhatsAppManager({ isActive }: WhatsAppManagerProps) {
       await apiClient.whatsapp.testSend({ to: testNumber, message: testMessage });
       toast.success("Pesan percobaan terkirim!");
       setTestMessage("");
-      fetchLogs(1, false);
-    } catch {
-      toast.error("Gagal mengirim pesan percobaan");
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || "Gagal mengirim pesan percobaan");
     } finally {
+      fetchLogs(1, false);
       setIsTestSending(false);
     }
   };

@@ -58,7 +58,9 @@ export default function DetailComplaintModal({
                     Dibuat Oleh
                   </span>
                   <span className="text-sm font-semibold text-slate-700">
-                    {data.complaint.author?.name || "Anonim"}
+                    {data.complaint.isAnonymous
+                      ? "Anonim"
+                      : data.complaint.author?.name || "Anonim"}
                   </span>
                 </div>
                 <div className="bg-slate-50 rounded-xl p-4 border border-slate-100">

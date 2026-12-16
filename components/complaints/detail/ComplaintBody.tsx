@@ -17,6 +17,7 @@ import { Complaint } from "@/types/complaint";
 import CommentSection from "@/components/comments/CommentSection";
 import PdfViewer from "@/components/common/PdfViewer";
 import Portal from "@/components/common/Portal";
+import { isSafeMediaUrl } from "@/lib/utils";
 
 interface ComplaintBodyProps {
   complaint: Complaint;
@@ -125,12 +126,13 @@ export default function ComplaintBody({
 
         {/* ── Lampiran Bukti Keluhan (Foto / Dokumen PDF) ── */}
         {(() => {
-          const evidenceList =
+          const rawEvidenceList =
             complaint.evidenceUrls && complaint.evidenceUrls.length > 0
               ? complaint.evidenceUrls
               : complaint.evidenceUrl
               ? [complaint.evidenceUrl]
               : [];
+          const evidenceList = rawEvidenceList.filter(isSafeMediaUrl);
 
           if (evidenceList.length === 0) return null;
 
@@ -322,12 +324,13 @@ export default function ComplaintBody({
 
                 {/* Foto Bukti Penyelesaian / Solusi */}
                 {(() => {
-                  const solutionPhotos =
+                  const rawSolutionPhotos =
                     complaint.resolutionImageUrls && complaint.resolutionImageUrls.length > 0
                       ? complaint.resolutionImageUrls
                       : complaint.resolutionImageUrl
                       ? [complaint.resolutionImageUrl]
                       : [];
+                  const solutionPhotos = rawSolutionPhotos.filter(isSafeMediaUrl);
 
                   if (solutionPhotos.length === 0) return null;
 
@@ -483,12 +486,18 @@ export default function ComplaintBody({
 
               {/* Image container */}
               <div className="relative max-h-[80vh] w-auto max-w-full rounded-2xl overflow-hidden shadow-2xl bg-black/40 border border-white/10 flex items-center justify-center">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={activeLightbox.url}
-                  alt={activeLightbox.title}
-                  className="max-h-[78vh] w-auto max-w-full object-contain rounded-2xl select-none"
-                />
+                {isSafeMediaUrl(activeLightbox.url) ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={activeLightbox.url}
+                    alt={activeLightbox.title}
+                    className="max-h-[78vh] w-auto max-w-full object-contain rounded-2xl select-none"
+                  />
+                ) : (
+                  <div className="p-4 bg-red-50 text-red-700 rounded-xl text-xs font-semibold">
+                    Tautan gambar tidak valid.
+                  </div>
+                )}
               </div>
             </div>
           </div>

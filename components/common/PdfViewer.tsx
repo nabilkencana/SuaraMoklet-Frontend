@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import Portal from "@/components/common/Portal";
+import { isSafeMediaUrl } from "@/lib/utils";
 import {
   ZoomIn,
   ZoomOut,
@@ -43,10 +44,17 @@ function PdfPageItem({ pdfDoc, pageNumber, scale, rotation }: PdfPageItemProps) 
         const page = await pdfDoc.getPage(pageNumber);
         if (isCancelled) return;
 
-        // Render with sharp HiDPI scaling
+        // Render with sharp HiDPI scaling bounded by max canvas area
         const dpr = typeof window !== "undefined" ? Math.min(window.devicePixelRatio || 1, 2) : 1;
-        const renderScale = scale * dpr;
-        const viewport = page.getViewport({ scale: renderScale, rotation });
+        let renderScale = scale * dpr;
+        let viewport = page.getViewport({ scale: renderScale, rotation });
+        const maxCanvasArea = 16_777_216;
+        const area = viewport.width * viewport.height;
+        if (area > maxCanvasArea && area > 0) {
+          const factor = Math.sqrt(maxCanvasArea / area);
+          renderScale *= factor;
+          viewport = page.getViewport({ scale: renderScale, rotation });
+        }
 
         const canvas = canvasRef.current;
         if (!canvas) return;
@@ -151,6 +159,13 @@ export default function PdfViewer({ url, title = "Dokumen PDF", onClose }: PdfVi
   // Load PDF Document
   useEffect(() => {
     let isCancelled = false;
+    let loadedDoc: any = null;
+
+    if (!isSafeMediaUrl(url)) {
+      setIsLoading(false);
+      setError("Tautan dokumen tidak valid atau tidak aman untuk dimuat.");
+      return;
+    }
 
     async function loadPdf() {
       try {
@@ -169,10 +184,15 @@ export default function PdfViewer({ url, title = "Dokumen PDF", onClose }: PdfVi
           url: targetUrl,
           cMapUrl: "/cmaps/",
           cMapPacked: true,
+          maxImageSize: 16_777_216,
         });
 
         const doc = await loadingTask.promise;
-        if (isCancelled) return;
+        if (isCancelled) {
+          await doc.destroy?.().catch(() => undefined);
+          return;
+        }
+        loadedDoc = doc;
 
         setPdfDoc(doc);
         setNumPages(doc.numPages);
@@ -191,6 +211,7 @@ export default function PdfViewer({ url, title = "Dokumen PDF", onClose }: PdfVi
 
     return () => {
       isCancelled = true;
+      loadedDoc?.destroy?.().catch?.(() => undefined);
     };
   }, [url]);
 
@@ -288,28 +309,32 @@ export default function PdfViewer({ url, title = "Dokumen PDF", onClose }: PdfVi
               </div>
             )}
 
-            <a
-              href={url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="h-8.5 px-3 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold flex items-center gap-1.5 text-xs transition-colors cursor-pointer shadow-3xs hover:border-slate-300"
-              title="Buka file di tab baru"
-            >
-              <ExternalLink className="h-3.5 w-3.5 text-slate-500" />
-              <span className="hidden md:inline">Buka Tab</span>
-            </a>
+            {isSafeMediaUrl(url) && (
+              <>
+                <a
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="h-8.5 px-3 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold flex items-center gap-1.5 text-xs transition-colors cursor-pointer shadow-3xs hover:border-slate-300"
+                  title="Buka file di tab baru"
+                >
+                  <ExternalLink className="h-3.5 w-3.5 text-slate-500" />
+                  <span className="hidden md:inline">Buka Tab</span>
+                </a>
 
-            <a
-              href={url}
-              download
-              target="_blank"
-              rel="noopener noreferrer"
-              className="h-8.5 px-3.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold flex items-center gap-1.5 text-xs transition-all cursor-pointer shadow-xs hover:shadow-sm active:scale-98"
-              title="Unduh file PDF"
-            >
-              <Download className="h-3.5 w-3.5" />
-              <span>Unduh</span>
-            </a>
+                <a
+                  href={url}
+                  download
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="h-8.5 px-3.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold flex items-center gap-1.5 text-xs transition-all cursor-pointer shadow-xs hover:shadow-sm active:scale-98"
+                  title="Unduh file PDF"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>Unduh</span>
+                </a>
+              </>
+            )}
 
             <button
               type="button"
@@ -346,23 +371,30 @@ export default function PdfViewer({ url, title = "Dokumen PDF", onClose }: PdfVi
                 <h4 className="text-sm font-bold text-slate-900">Gagal Membuka Dokumen</h4>
                 <p className="text-xs text-slate-500 leading-relaxed">{error}</p>
               </div>
-              <div className="flex items-center justify-center gap-2 pt-1">
-                <a
-                  href={url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl transition-colors inline-flex items-center gap-1.5 shadow-xs"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" />
-                  <span>Buka di Tab Baru</span>
-                </a>
-              </div>
+              {isSafeMediaUrl(url) && (
+                <div className="flex items-center justify-center gap-2 pt-1">
+                  <a
+                    href={url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl transition-colors inline-flex items-center gap-1.5 shadow-xs"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    <span>Buka di Tab Baru</span>
+                  </a>
+                </div>
+              )}
             </div>
           ) : (
             /* Continuous Vertical Pages List - Snug width */
             <div className="w-full flex flex-col items-center max-w-[720px]">
+              {numPages > 50 && (
+                <div className="mb-4 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium text-center">
+                  Menampilkan 50 halaman pertama dari {numPages} halaman untuk menjaga performa browser.
+                </div>
+              )}
               {pdfDoc &&
-                Array.from({ length: numPages }, (_, index) => (
+                Array.from({ length: Math.min(numPages, 50) }, (_, index) => (
                   <PdfPageItem
                     key={`page-${index + 1}`}
                     pdfDoc={pdfDoc}

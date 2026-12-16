@@ -10,6 +10,7 @@ import {
   KeyRound,
   RefreshCw,
   Trash2,
+  ChevronDown,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { UnitModel } from "@/types/complaint";
@@ -132,45 +133,56 @@ export default function MembersTab({
 
         {/* Dropdowns */}
         <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-          <select
-            value={userRoleFilter}
-            onChange={(e) => setUserRoleFilter(e.target.value)}
-            className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-650 outline-none focus:border-red-500 cursor-pointer select-none transition-all"
-          >
-            <option value="All">Semua Role</option>
-            <option value="Siswa">Siswa</option>
-            <option value="Guru">Guru</option>
-            <option value="Karyawan">Karyawan</option>
-            <option value="Orangtua">Orangtua</option>
-            <option value="PIC Unit">PIC Unit</option>
-            <option value="Super PIC (ISO)">Super PIC (ISO)</option>
-            <option value="Anggota Unit">Anggota Unit</option>
-            <option value="Superadmin">Superadmin</option>
-          </select>
+          <div className="relative">
+            <select
+              value={userRoleFilter}
+              onChange={(e) => setUserRoleFilter(e.target.value)}
+              aria-label="Filter Role"
+              className="h-10 appearance-none rounded-xl border border-slate-200 bg-white pl-3.5 pr-9 text-xs font-bold text-slate-650 outline-none focus:border-red-500 cursor-pointer select-none transition-all"
+            >
+              <option value="All">Semua Role</option>
+              <option value="Siswa">Siswa</option>
+              <option value="Guru">Guru</option>
+              <option value="Karyawan">Karyawan</option>
+              <option value="Orangtua">Orangtua</option>
+              <option value="PIC Unit">PIC Unit</option>
+              <option value="Super PIC (ISO)">Super PIC (ISO)</option>
+              <option value="Anggota Unit">Anggota Unit</option>
+              <option value="Superadmin">Superadmin</option>
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+          </div>
 
-          <select
-            value={userUnitFilter}
-            onChange={(e) => setUserUnitFilter(e.target.value)}
-            aria-label="Filter Unit"
-            className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-650 outline-none focus:border-red-500 cursor-pointer select-none transition-all"
-          >
-            <option value="All">Semua Unit</option>
-            {units.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.name}
-              </option>
-            ))}
-          </select>
+          <div className="relative">
+            <select
+              value={userUnitFilter}
+              onChange={(e) => setUserUnitFilter(e.target.value)}
+              aria-label="Filter Unit"
+              className="h-10 appearance-none rounded-xl border border-slate-200 bg-white pl-3.5 pr-9 text-xs font-bold text-slate-650 outline-none focus:border-red-500 cursor-pointer select-none transition-all"
+            >
+              <option value="All">Semua Unit</option>
+              {units.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.name}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+          </div>
 
-          <select
-            value={userStatusFilter}
-            onChange={(e) => setUserStatusFilter(e.target.value)}
-            className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-650 outline-none focus:border-red-500 cursor-pointer select-none transition-all"
-          >
-            <option value="All">Semua Status</option>
-            <option value="Active">Aktif</option>
-            <option value="Inactive">Tidak Aktif</option>
-          </select>
+          <div className="relative">
+            <select
+              value={userStatusFilter}
+              onChange={(e) => setUserStatusFilter(e.target.value)}
+              aria-label="Filter Status"
+              className="h-10 appearance-none rounded-xl border border-slate-200 bg-white pl-3.5 pr-9 text-xs font-bold text-slate-650 outline-none focus:border-red-500 cursor-pointer select-none transition-all"
+            >
+              <option value="All">Semua Status</option>
+              <option value="Active">Aktif</option>
+              <option value="Inactive">Tidak Aktif</option>
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+          </div>
 
           <button
             onClick={() => toast.info("Filter Lanjutan Aktif")}

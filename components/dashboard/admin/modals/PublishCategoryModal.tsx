@@ -222,22 +222,24 @@ export default function PublishCategoryModal({
                           <span className={`text-sm font-semibold ${selectedTopic === topic.name ? 'text-red-700' : 'text-slate-700'}`}>{topic.name}</span>
                         </button>
                         
-                        <div className="flex items-center gap-1 opacity-50 hover:opacity-100 transition-opacity">
-                          <button
-                            type="button"
-                            onClick={(e) => { e.stopPropagation(); setEditingId(topic.id); setEditTopicName(topic.name); }}
-                            className="p-1.5 text-slate-400 hover:text-blue-600 rounded-lg hover:bg-blue-50"
-                          >
-                            <Edit2 className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => { e.stopPropagation(); handleDeleteCategory(topic.id, topic.name); }}
-                            className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg hover:bg-red-50"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
+                        {isAdminOrPicRole(user?.role) && (
+                          <div className="flex items-center gap-1 opacity-50 hover:opacity-100 transition-opacity">
+                            <button
+                              type="button"
+                              onClick={(e) => { e.stopPropagation(); setEditingId(topic.id); setEditTopicName(topic.name); }}
+                              className="p-1.5 text-slate-400 hover:text-blue-600 rounded-lg hover:bg-blue-50"
+                            >
+                              <Edit2 className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => { e.stopPropagation(); handleDeleteCategory(topic.id, topic.name); }}
+                              className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg hover:bg-red-50"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        )}
                       </>
                     )}
                   </div>

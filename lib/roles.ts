@@ -2,21 +2,11 @@ export type UserRole =
   | "SUPERADMIN"
   | "SUPER_PIC"
   | "UNIT_PIC"
-  | "PIC_SARPRAS"
-  | "PIC_KURIKULUM"
-  | "PIC_KESISWAAN"
-  | "PIC_HUBINKOM"
-  | "PIC_TATA_USAHA"
   | "UNIT_MEMBER"
   | "USER";
 
 export const UNIT_PIC_ROLES: readonly UserRole[] = [
   "UNIT_PIC",
-  "PIC_SARPRAS",
-  "PIC_KURIKULUM",
-  "PIC_KESISWAAN",
-  "PIC_HUBINKOM",
-  "PIC_TATA_USAHA",
 ];
 
 export const ALL_PIC_ROLES: readonly UserRole[] = [
@@ -34,11 +24,6 @@ export const ROLE_LABELS: Record<string, string> = {
   SUPERADMIN: "Superadmin",
   SUPER_PIC: "Super PIC (ISO)",
   UNIT_PIC: "PIC Unit",
-  PIC_SARPRAS: "PIC Sarpras",
-  PIC_KURIKULUM: "PIC Kurikulum",
-  PIC_KESISWAAN: "PIC Kesiswaan",
-  PIC_HUBINKOM: "PIC Hubinkom",
-  PIC_TATA_USAHA: "PIC Tata Usaha",
   UNIT_MEMBER: "Anggota Unit",
   USER: "Pengguna",
 };
@@ -46,11 +31,6 @@ export const ROLE_LABELS: Record<string, string> = {
 export const ROLE_DEFAULT_UNIT_NAME: Record<string, string> = {
   SUPERADMIN: "Superadmin",
   SUPER_PIC: "Umum (ISO)",
-  PIC_SARPRAS: "Sarpras",
-  PIC_KURIKULUM: "Kurikulum",
-  PIC_KESISWAAN: "Kesiswaan",
-  PIC_HUBINKOM: "Hubinkom",
-  PIC_TATA_USAHA: "Tata Usaha",
 };
 
 export function isUnitPicRole(role?: string | null): boolean {

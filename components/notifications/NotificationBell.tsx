@@ -6,7 +6,7 @@ import { Bell, Check, CheckCheck, Loader2, MessageSquare, Info, Trash2 } from "l
 import { toast } from "sonner";
 import { apiClient } from "@/lib/api";
 import { DashboardNotification } from "@/types/dashboard";
-import { cn } from "@/lib/utils";
+import { cn, sanitizeInternalRedirect } from "@/lib/utils";
 
 export default function NotificationBell() {
   const router = useRouter();
@@ -91,9 +91,9 @@ export default function NotificationBell() {
     }
     setIsOpen(false);
     if (notification.link) {
-      // LO-5 Defense-in-depth: Cegah open redirect / javascript: link injection
-      if (notification.link.startsWith("/") && !notification.link.startsWith("//")) {
-        router.push(notification.link);
+      const safePath = sanitizeInternalRedirect(notification.link, "");
+      if (safePath) {
+        router.push(safePath);
       }
     }
   };

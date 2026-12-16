@@ -141,13 +141,17 @@ export default function UnitsTab({
               const iconBg = getUnitIconBg(unit.name);
               const desc = getUnitDescription(unit);
 
-              const membersCount = unitMembers.filter((m) => m.unitId === unit.id).length;
+              const isIsoUnit = unit.name.toLowerCase().includes("iso");
+              const unitScopedMembers = unitMembers.filter((m) =>
+                m.unitId === unit.id && (!isIsoUnit || m.role === "SUPER_PIC")
+              );
+              const membersCount = unitScopedMembers.length;
               const mappedUnitName = mapBackendUnitToFrontend(unit.name);
               const activeIssuesCount = complaints.filter(
                 (c) => c.unit === mappedUnitName && c.status !== "DONE"
               ).length;
 
-              const pic = getUnitPIC(unit.id, unit.name, unitMembers);
+              const pic = getUnitPIC(unit.id, unit.name, unitScopedMembers);
               const picInitials =
                 (pic as { initials?: string }).initials || getInitials(pic.name);
 
@@ -221,7 +225,7 @@ export default function UnitsTab({
                     </div>
                     <div className="text-[11px] font-medium leading-none">
                       <span className="block text-slate-400 text-[9px] font-bold uppercase tracking-wider pb-0.5">
-                        Primary PIC
+                        PIC Unit
                       </span>
                       <span className="font-bold text-slate-800">{pic.name}</span>
                     </div>
@@ -240,11 +244,14 @@ export default function UnitsTab({
             </div>
           ) : (
             (() => {
-              const pic = getUnitPIC(activeUnit.id, activeUnit.name, unitMembers);
+              const isIsoActiveUnit = activeUnit.name.toLowerCase().includes("iso");
+              const activeMembers = unitMembers.filter(
+                (m) => m.unitId === activeUnit.id && (!isIsoActiveUnit || m.role === "SUPER_PIC")
+              );
+              const pic = getUnitPIC(activeUnit.id, activeUnit.name, activeMembers);
               const picInitials =
                 (pic as { initials?: string }).initials || getInitials(pic.name);
-              const activeMembers = unitMembers.filter((m) => m.unitId === activeUnit.id);
-              const displayMembers = activeMembers;
+              const displayMembers = activeMembers.slice(0, 3);
               const totalMembers = activeMembers.length;
 
               return (

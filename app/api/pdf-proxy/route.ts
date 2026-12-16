@@ -15,14 +15,25 @@ import { NextRequest, NextResponse } from "next/server";
 // Baca allowlist dari env. Default: hostname PUBLIC_FILE_URL (S3 bucket kita).
 // Format: comma-separated hostnames, tanpa protokol.
 // Contoh: ALLOWED_PDF_HOSTS=s3-suaramoklet.open-preview.my.id,assets.suaramoklet.sch.id
+const MAX_PROXY_BYTES = 15 * 1024 * 1024;
+const ALLOWED_PROXY_MIMES = new Set([
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+]);
+
 function getAllowedHosts(): string[] {
   const envHosts = process.env.ALLOWED_PDF_HOSTS;
   if (envHosts) {
     return envHosts.split(",").map((h) => h.trim()).filter(Boolean);
   }
-  // Fallback: ekstrak hostname dari PUBLIC_FILE_URL
   try {
-    const publicFileUrl = process.env.PUBLIC_FILE_URL || "";
+    const publicFileUrl =
+      process.env.PUBLIC_FILE_URL ||
+      process.env.NEXT_PUBLIC_PUBLIC_FILE_URL ||
+      "";
     if (publicFileUrl) {
       return [new URL(publicFileUrl).hostname];
     }
@@ -30,6 +41,27 @@ function getAllowedHosts(): string[] {
     // ignore parse error
   }
   return [];
+}
+
+function getConfiguredDevOrigin(): URL | null {
+  if (process.env.NODE_ENV !== "development") return null;
+  const raw =
+    process.env.PUBLIC_FILE_URL ||
+    process.env.NEXT_PUBLIC_PUBLIC_FILE_URL ||
+    "";
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    if (
+      parsed.protocol === "http:" &&
+      (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1")
+    ) {
+      return parsed;
+    }
+  } catch {
+    // ignore
+  }
+  return null;
 }
 
 // Regex untuk mendeteksi IP private/loopback/link-local
@@ -58,6 +90,22 @@ function isUrlSafe(rawUrl: string): { safe: boolean; reason?: string } {
     return { safe: false, reason: "URL tidak valid" };
   }
 
+  const allowedHosts = getAllowedHosts();
+
+  // Izinkan MinIO/storage loopback lokal yang terdaftar eksplisit hanya di development
+  const devOrigin = getConfiguredDevOrigin();
+  if (
+    process.env.NODE_ENV === "development" &&
+    parsed.protocol === "http:" &&
+    ((devOrigin &&
+      parsed.hostname === devOrigin.hostname &&
+      parsed.port === devOrigin.port) ||
+      ((parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1") &&
+        allowedHosts.includes(parsed.hostname)))
+  ) {
+    return { safe: true };
+  }
+
   if (parsed.protocol !== "https:") {
     return { safe: false, reason: "Hanya protokol https:// yang diizinkan" };
   }
@@ -66,9 +114,7 @@ function isUrlSafe(rawUrl: string): { safe: boolean; reason?: string } {
     return { safe: false, reason: "Akses ke host internal tidak diizinkan" };
   }
 
-  const allowedHosts = getAllowedHosts();
   if (allowedHosts.length === 0) {
-    // Jika env tidak dikonfigurasi, tolak semua untuk gagal dengan aman
     return { safe: false, reason: "PDF proxy belum dikonfigurasi (ALLOWED_PDF_HOSTS tidak di-set)" };
   }
 
@@ -90,7 +136,6 @@ export async function GET(request: NextRequest) {
     return new NextResponse("Missing url parameter", { status: 400 });
   }
 
-  // C-02 Fix: Validasi URL sebelum fetch
   const { safe, reason } = isUrlSafe(fileUrl);
   if (!safe) {
     return new NextResponse(`Invalid url: ${reason}`, { status: 400 });
@@ -98,40 +143,68 @@ export async function GET(request: NextRequest) {
 
   try {
     const response = await fetch(fileUrl, {
-      // Jangan ikuti redirect ke domain lain (SSRF via open redirect)
       redirect: "error",
+      signal: AbortSignal.timeout(10_000),
     });
 
     if (!response.ok) {
-      return new NextResponse(`Failed to fetch file: ${response.statusText}`, {
+      return new NextResponse(`Failed to fetch file: ${response.status}`, {
         status: response.status,
       });
     }
 
-    const contentType = response.headers.get("content-type") || "application/pdf";
+    const declaredLength = Number(response.headers.get("content-length") || "0");
+    if (declaredLength > MAX_PROXY_BYTES) {
+      return new NextResponse("File exceeds maximum allowed size", { status: 413 });
+    }
 
-    // Pastikan content-type yang dikembalikan adalah document, bukan HTML (bisa XSS)
-    const safeContentType = contentType.includes("pdf")
-      ? "application/pdf"
-      : contentType.startsWith("image/")
-        ? contentType
-        : "application/octet-stream";
+    const rawContentType = (response.headers.get("content-type") || "")
+      .split(";")[0]
+      .trim()
+      .toLowerCase();
+    if (!ALLOWED_PROXY_MIMES.has(rawContentType)) {
+      return new NextResponse("Unsupported media type", { status: 415 });
+    }
 
-    const arrayBuffer = await response.arrayBuffer();
+    const reader = response.body?.getReader();
+    const chunks: Uint8Array[] = [];
+    let totalBytes = 0;
 
-    return new NextResponse(arrayBuffer, {
+    if (reader) {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value) {
+          totalBytes += value.byteLength;
+          if (totalBytes > MAX_PROXY_BYTES) {
+            await reader.cancel().catch(() => undefined);
+            return new NextResponse("File exceeds maximum allowed size", { status: 413 });
+          }
+          chunks.push(value);
+        }
+      }
+    }
+
+    const combined = new Uint8Array(totalBytes);
+    let offset = 0;
+    for (const chunk of chunks) {
+      combined.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+
+    const isPdf = rawContentType === "application/pdf";
+
+    return new NextResponse(combined.buffer, {
       status: 200,
       headers: {
-        "Content-Type": safeContentType,
-        "Content-Disposition": 'inline; filename="document.pdf"',
-        "Cache-Control": "public, max-age=3600, s-maxage=3600",
-        // Cegah browser dari sniffing content-type
+        "Content-Type": rawContentType,
+        "Content-Disposition": isPdf ? 'inline; filename="document.pdf"' : "inline",
+        "Cache-Control": "private, no-store",
+        "Content-Security-Policy": "default-src 'none'; sandbox",
         "X-Content-Type-Options": "nosniff",
       },
     });
-  } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Failed to load document";
-    // Jangan expose pesan error internal ke client
+  } catch {
     return new NextResponse("Failed to load document", { status: 502 });
   }
 }

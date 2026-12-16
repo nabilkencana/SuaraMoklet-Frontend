@@ -189,7 +189,9 @@ export default function WhatsAppStatusCard({
         <div>
           <h3 className="text-lg font-bold text-slate-800">Status: ONLINE</h3>
           <div className="flex flex-wrap gap-4 mt-1 text-sm text-slate-600">
-            <span className="font-semibold">Nama: {waUser?.name || "WhatsApp Bot"}</span>
+            <span className="font-semibold">
+              Nama: {waUser?.name || waUser?.verifiedName || waUser?.id?.split(":")[0] || "WhatsApp Terhubung"}
+            </span>
             <span className="hidden md:inline">•</span>
             <span className="font-semibold">
               Nomor: {waUser?.id?.split(":")[0] || waUser?.id || "-"}

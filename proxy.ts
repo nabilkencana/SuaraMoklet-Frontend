@@ -41,11 +41,6 @@ const ROLE_DEFAULT_REDIRECT: Record<UserRole, string> = {
   SUPERADMIN:     "/dashboard",
   SUPER_PIC:      "/dashboard",
   UNIT_PIC:       "/dashboard",
-  PIC_SARPRAS:    "/dashboard",
-  PIC_KURIKULUM:  "/dashboard",
-  PIC_KESISWAAN:  "/dashboard",
-  PIC_HUBINKOM:   "/dashboard",
-  PIC_TATA_USAHA: "/dashboard",
   UNIT_MEMBER:    "/dashboard",
   USER:           "/complaints",
 };

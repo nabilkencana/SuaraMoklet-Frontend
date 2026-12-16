@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState, Suspense } from "react";
+import { useEffect, useRef, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { apiClient } from "@/lib/api";
 import { useAuthStore } from "@/app/store/auth.store";
+import { isStaffRole } from "@/lib/roles";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import FullScreenLoader from "@/components/shared/FullScreenLoader";
@@ -14,13 +15,18 @@ function SsoHandler() {
   const token = searchParams.get("token");
   const { login } = useAuthStore();
   const [error, setError] = useState<string | null>(null);
+  const exchangedRef = useRef(false);
 
   useEffect(() => {
+    let redirectTimer: ReturnType<typeof setTimeout> | null = null;
+    if (exchangedRef.current) return;
+    exchangedRef.current = true;
+
     const handleSso = async () => {
       if (!token) {
         setError("Token SSO tidak ditemukan.");
         toast.error("Gagal login SSO: Token tidak ditemukan.");
-        setTimeout(() => router.push("/login"), 3000);
+        redirectTimer = setTimeout(() => router.replace("/login"), 3000);
         return;
       }
 
@@ -28,17 +34,21 @@ function SsoHandler() {
         const response = await apiClient.auth.ssoExchange(token);
         login(response.user, response.accessToken);
         toast.success("Berhasil login via SSO Moklet App!");
-        router.push("/dashboard");
+        router.replace(isStaffRole(response.user?.role) ? "/dashboard" : "/");
       } catch (err: any) {
         console.error("SSO Error:", err);
         const msg = err?.response?.data?.message || "Gagal memverifikasi token SSO.";
         setError(msg);
         toast.error(msg);
-        setTimeout(() => router.push("/login"), 3000);
+        redirectTimer = setTimeout(() => router.replace("/login"), 3000);
       }
     };
 
     handleSso();
+
+    return () => {
+      if (redirectTimer) clearTimeout(redirectTimer);
+    };
   }, [token, router, login]);
 
   if (error) {

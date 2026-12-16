@@ -23,6 +23,7 @@ import { toast } from "sonner";
 import useComments from "@/hooks/useComments";
 import { apiClient } from "@/lib/api";
 import { Button } from "@/components/ui/button";
+import PdfViewer from "@/components/common/PdfViewer";
 import { useAuthStore } from "@/app/store/auth.store";
 import { isSafeMediaUrl } from "@/lib/utils";
 
@@ -515,7 +516,14 @@ export default function CommentSection({
       )}
 
       {/* File/Image Preview Modal */}
-      {selectedFile && typeof document !== "undefined" && createPortal(
+      {selectedFile && !selectedFile.isImage && isSafeMediaUrl(selectedFile.url) && (
+        <PdfViewer
+          url={selectedFile.url}
+          title="Dokumen Lampiran Komentar"
+          onClose={() => setSelectedFile(null)}
+        />
+      )}
+      {selectedFile && (selectedFile.isImage || !isSafeMediaUrl(selectedFile.url)) && typeof document !== "undefined" && createPortal(
         <div 
           className="fixed inset-0 z-9999 flex items-center justify-center bg-black/90 backdrop-blur-sm"
           onClick={() => setSelectedFile(null)}
@@ -532,21 +540,13 @@ export default function CommentSection({
               <div className="p-4 bg-red-50 text-red-700 rounded-xl text-xs font-semibold text-center max-w-sm">
                 Tautan media tidak valid atau tidak aman untuk ditampilkan.
               </div>
-            ) : selectedFile.isImage ? (
+            ) : (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img 
                 src={selectedFile.url} 
                 alt="Preview Full" 
                 className="w-full h-full object-contain drop-shadow-2xl"
                 onClick={(e) => e.stopPropagation()}
-              />
-            ) : (
-              <iframe 
-                src={selectedFile.url}
-                className="w-11/12 h-5/6 bg-white rounded-xl shadow-2xl"
-                title="Document Preview"
-                sandbox="allow-scripts allow-same-origin"
-                onClick={(e: any) => e.stopPropagation()}
               />
             )}
           </div>

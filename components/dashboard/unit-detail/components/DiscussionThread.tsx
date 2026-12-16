@@ -2,6 +2,7 @@ import React, { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { MessageSquare, RefreshCw, Send, Paperclip, X, Loader2, FileText, Reply, Eye, Search, Image as ImageIcon } from "lucide-react";
 import { cn, isSafeMediaUrl } from "@/lib/utils";
+import PdfViewer from "@/components/common/PdfViewer";
 import { Complaint } from "@/types/complaint";
 import { Comment } from "@/types/comment";
 
@@ -368,7 +369,14 @@ export default function DiscussionThread({
       )}
 
       {/* File/Image Preview Modal */}
-      {selectedFile && typeof document !== "undefined" && createPortal(
+      {selectedFile && !selectedFile.isImage && isSafeMediaUrl(selectedFile.url) && (
+        <PdfViewer
+          url={selectedFile.url}
+          title="Dokumen Lampiran Diskusi"
+          onClose={() => setSelectedFile(null)}
+        />
+      )}
+      {selectedFile && (selectedFile.isImage || !isSafeMediaUrl(selectedFile.url)) && typeof document !== "undefined" && createPortal(
         <div 
           className="fixed inset-0 z-9999 flex items-center justify-center bg-black/90 backdrop-blur-sm"
           onClick={() => setSelectedFile(null)}
@@ -385,21 +393,13 @@ export default function DiscussionThread({
               <div className="p-4 bg-red-50 text-red-700 rounded-xl text-xs font-semibold text-center max-w-sm">
                 Tautan media tidak valid atau tidak aman untuk ditampilkan.
               </div>
-            ) : selectedFile.isImage ? (
+            ) : (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img 
                 src={selectedFile.url} 
                 alt="Preview Full" 
                 className="w-full h-full object-contain drop-shadow-2xl"
                 onClick={(e) => e.stopPropagation()}
-              />
-            ) : (
-              <iframe 
-                src={selectedFile.url} 
-                className="w-11/12 h-5/6 rounded-xl shadow-2xl bg-white"
-                onClick={(e) => e.stopPropagation()}
-                title="Document Preview"
-                sandbox="allow-scripts allow-same-origin"
               />
             )}
           </div>

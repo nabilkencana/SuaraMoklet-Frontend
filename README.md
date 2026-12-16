@@ -1,7 +1,7 @@
 # 📣 SuaraMoklet Frontend
 
 > **Your Voice, Better School**  
-> Platform pengaduan dan penyampaian aspirasi siswa SMK Telkom Malang secara digital, transparan, dan terstruktur.
+> Platform pengaduan dan penyampaian aspirasi warga SMK Telkom Malang secara digital, transparan, dan terstruktur.
 
 ---
 
@@ -12,125 +12,116 @@
 
 ## 📝 Ringkasan Proyek
 
-**SuaraMoklet** (juga dikenal sebagai *SuaraKita*) dirancang khusus untuk memfasilitasi komunikasi dua arah yang transparan antara warga sekolah (siswa, orang tua, guru, dan staf) dengan pihak tata kelola sekolah. Aplikasi ini membantu mempercepat alur penanganan masalah terkait sarana prasarana, kesiswaan, kurikulum, hubungan industri (hubin), dan administrasi tata usaha secara digital.
+**SuaraMoklet** memfasilitasi komunikasi dua arah yang transparan antara warga sekolah (siswa, orang tua, guru, dan karyawan) dengan unit tata kelola sekolah terkait sarana prasarana, kesiswaan, kurikulum, hubungan industri (hubin), tata usaha, dan ISO.
 
-Aplikasi frontend ini dibangun menggunakan **Next.js 16 (App Router)** dan dikombinasikan dengan **Tailwind CSS v4** untuk memberikan visual yang premium, responsif, dan interaktif.
+Aplikasi frontend ini dibangun menggunakan **Next.js 16 (App Router)**, **React 19**, dan **Tailwind CSS v4**.
 
 ---
 
 ## ⚡ Fitur Utama
 
-### 🔒 1. Autentikasi & Keamanan Tingkat Edge
-- **Role-Based Access Control (RBAC)**: Pembagian akses berdasarkan peran pengguna: `USER`, `UNIT_MEMBER`, `UNIT_PIC`, `SUPER_PIC`, dan `SUPERADMIN`.
-- **Edge Route Protection**: Manajemen rute terlindungi di tingkat middleware (`proxy.ts`) untuk verifikasi token akses JWT sebelum halaman dirender oleh klien.
-- **Persistent Session**: Integrasi Zustand store dengan Cookies (`accessToken`) dan Local Storage untuk mempertahankan sesi login secara aman.
+### 🔒 1. Autentikasi, SSO & Keamanan Tingkat Edge
+- **Role-Based Access Control (RBAC)**: Pembagian akses berdasarkan peran `USER`, `UNIT_MEMBER`, `UNIT_PIC`, `SUPER_PIC`, dan `SUPERADMIN`.
+- **Edge Route Protection (`proxy.ts`)**: Validasi keberadaan dan masa berlaku token JWT pada rute terlindungi sebelum React dirender.
+- **Session & Rehydration**: State user disimpan in-memory via Zustand (`auth.store.ts`), lalu direhidrasi ulang saat reload melalui `GET /users/me` (`AuthRehydrator`). Mendukung mode `cookie-js` (default) maupun `httponly` (`NEXT_PUBLIC_AUTH_MODE=httponly`).
+- **Google OAuth & SSO Moklet App**: Login via email/password, Google Identity Services (`/auth/google`), dan SSO exchange (`/sso`).
 
 ### 📝 2. Formulir Pengaduan Multi-Step & Opsi Anonim
-- Formulir pengaduan interaktif yang memandu pengguna langkah-demi-langkah (multi-step form).
-- Fitur **Kirim Sebagai Anonim** demi privasi pelapor (identitas aman di database untuk kebutuhan verifikasi sekolah tetapi tersembunyi dari publik).
-- Mengunggah berkas bukti pendukung berupa gambar/dokumen dengan batas ukuran tertentu.
+- Wizard pengaduan interaktif langkah-demi-langkah (`ComplaintWizard`).
+- Opsi **Kirim Sebagai Anonim** dengan penyensoran identitas pelapor.
+- Unggah lampiran bukti gambar/dokumen PDF dengan kompresi gambar sisi klien (`browser-image-compression`) dan preview PDF (`pdfjs-dist`).
 
-### 📈 3. Sistem Dukungan & Keluhan Populer (Trending)
-- Siswa lain dapat memberikan suara dukungan (**upvote**) pada keluhan publik.
-- Keluhan dengan dukungan tinggi secara otomatis naik ke bagian **Trending Complaints** untuk mendapatkan prioritas penanganan lebih cepat dari pihak sekolah.
+### 📈 3. Eksplorasi, Dukungan & Keluhan Populer
+- Halaman eksplorasi & pencarian (`/search`) serta daftar keluhan populer di landing page (`/`) berdasarkan jumlah dukungan (`supports`).
+- Interaksi **Like / Dislike** pada keluhan publik.
 
 ### 💬 4. Diskusi Interaktif & Komentar Bertingkat
-- Kolom komentar bertingkat (*comment threading*) pada setiap halaman keluhan.
-- Pelapor dan pihak pengelola (Unit PIC / Admin) dapat berdiskusi secara langsung untuk mengklarifikasi masalah atau memberikan pembaruan status.
+- Komentar bertingkat (*comment threading*) lengkap dengan lampiran gambar pada halaman detail keluhan (`/complaints/[id]` dan `/dashboard/complaints/[id]`).
 
 ### ⏳ 5. Visual Timeline Penanganan Keluhan
-- Alur kerja status pengaduan yang jelas dan transparan: `NEW` ➔ `WAITING_RESPONSE` ➔ `IN_PROGRESS` ➔ `WAITING_USER` ➔ `CLOSED`.
-- Visualisasi tahapan dalam bentuk garis waktu (*timeline*) yang dinamis di halaman detail pengaduan.
+- Status operasional aktual: `NEW` -> `OPEN` -> `DONE`.
+- Visualisasi tahapan perubahan status, forwarding, kolaborasi unit, dan rating dalam komponen `Timeline`.
 
-### 📊 6. Dashboard Khusus Peran (Role Dashboard)
-- **Pelapor (User)**: Memantau riwayat pengaduan mandiri, status respons, dan dukungan yang didapat.
-- **Unit PIC & Member**: Dashboard untuk melihat keluhan masuk yang didelegasikan ke unitnya (Sarpras, Kesiswaan, dll.), memperbarui status, dan menuliskan penyelesaian kasus.
-- **Superadmin**: Panel manajemen penuh untuk mengelola pengguna, menambahkan/mengedit unit sekolah, memantau metrik performa respon unit, serta mengonfigurasi sistem.
+### 📊 6. Dashboard Khusus Peran
+- **Pelapor (`/complaints`)**: Memantau riwayat pengaduan pribadi, statistik status, komentar, dan memberi rating setelah selesai.
+- **Unit PIC, Member & Koordinator ISO (`/dashboard`)**: Mengelola keluhan unit, meneruskan (*forward*) antar unit, mengajak kolaborasi unit lain, mengubah visibilitas & kategori, serta memperbarui status dan solusi.
+- **Superadmin (`/dashboard`, `/admin`)**: Mengelola metrik global, seluruh keluhan, unit & keanggotaan, CRUD user & bulk import Excel/CSV, konfigurasi auto-close, WhatsApp gateway/template/log, dan audit log.
 
 ---
 
 ## 🛠️ Stack Teknologi
 
-Berikut adalah teknologi utama yang digunakan pada repositori frontend:
-
-*   **Core Framework:** [Next.js 16.2.9 (App Router)](https://nextjs.org/)
-*   **Library UI/UX:** [React 19](https://react.dev/) & [Lucide React](https://lucide.dev/) (Icons)
-*   **Desain & Styling:** [Tailwind CSS v4](https://tailwindcss.com/) & [PostCSS](https://postcss.org/)
-*   **State Management:** [Zustand 5.0.14](https://github.com/pmndrs/zustand)
-*   **HTTP Client:** [Axios 1.18.1](https://axios-http.com/) (dilengkapi dengan Interceptor & API mapper helper)
-*   **Form Handling:** [React Hook Form](https://react-hook-form.com/) & [Zod](https://zod.dev/) (Schema validation)
-*   **Notifikasi Toast:** [Sonner](https://github.com/emilkowalski/sonner)
+* **Core Framework:** Next.js 16.2.9 (App Router)
+* **Library UI/UX:** React 19, Lucide React, GSAP, Motion / Framer Motion, Lenis
+* **Styling:** Tailwind CSS v4 & PostCSS
+* **State Management:** Zustand 5.0.14
+* **HTTP Client:** Axios 1.18.1 (dengan interceptor token & silent refresh)
+* **Form & Validasi:** React Hook Form & Zod
+* **Notifikasi Toast:** Sonner
 
 ---
 
 ## 📂 Struktur Direktori
 
-Berikut penjelasan singkat mengenai struktur folder di dalam `suaramoklet-frontend`:
-
 ```text
-suaramoklet-frontend/
-├── app/                  # Routing utama Next.js (App Router)
-│   ├── (auth)/           # Rute untuk login dan register
-│   ├── admin/            # Dashboard dan panel kelola khusus Superadmin
-│   ├── complaints/       # Halaman daftar, buat, dan detail keluhan
-│   ├── dashboard/        # Dashboard default pengguna/staf
-│   ├── profile/          # Halaman pengaturan profil & keamanan akun
-│   ├── store/            # Zustand global stores (e.g., auth.store.ts)
-│   ├── unit/             # Dashboard manajemen keluhan tingkat unit kerja
-│   ├── layout.tsx        # Layout utama aplikasi (mengandung Toast Provider, dll.)
-│   └── page.tsx          # Landing page interaktif SuaraMoklet
-├── components/           # Komponen UI yang dapat digunakan kembali
-│   ├── auth/             # Komponen pendukung login/register
-│   ├── complaints/       # Komponen visual keluhan (e.g. form, list)
-│   ├── shared/           # Komponen global (Header, Footer, ComplaintCard)
-│   └── ui/               # Atom components reusable (Badge, Button, Card, dll.)
-├── features/             # Modul logika khusus per fitur (comments, complaints, profile)
-├── hooks/                # Custom React hooks
-├── lib/                  # Utilitas eksternal, konfigurasi Axios, & helper Cookies
-├── public/               # File aset statis (logo, gambar ilustrasi)
-├── types/                # Definisi tipe data TypeScript global
-├── proxy.ts              # Konfigurasi proxy & route protection middleware
-└── package.json          # Berkas konfigurasi dependensi npm
+Frontend/
+├── app/                      # App Router pages & stores
+│   ├── (auth)/               # Halaman login & register
+│   ├── admin/                # Redirect ke /dashboard
+│   ├── api/                  # Next.js route handlers (auth/refresh, pdf-proxy)
+│   ├── complaints/           # Daftar keluhan saya, buat keluhan, detail keluhan
+│   ├── dashboard/            # Dashboard staf/admin & detail keluhan unit
+│   ├── iso/                  # Redirect ke /dashboard
+│   ├── profile/              # Profil & preferensi notifikasi user
+│   ├── search/               # Pencarian & eksplorasi keluhan publik
+│   ├── sso/                  # Handler SSO callback Moklet App
+│   ├── store/                # Zustand stores (auth.store.ts, role-view.store.ts)
+│   ├── help/, privacy/, terms/, credits/
+│   ├── layout.tsx
+│   └── page.tsx              # Landing page
+├── components/               # Komponen UI reusable (auth, comments, common, complaints, dashboard, landing, notifications, search, shared, ui)
+├── features/profile/         # Komponen fitur profil & ubah password
+├── hooks/                    # Custom React hooks (useComments, useComplaint, useProfile)
+├── lib/                      # Utilitas API client, Axios, cookies, roles, auth-mode, rehydrateAuth
+├── public/                   # Aset statis (images, videos, cmaps, logo, pdf.worker.min.mjs)
+├── types/                    # Definisi tipe TypeScript
+├── proxy.ts                  # Edge proxy & RBAC route protection
+├── next.config.ts            # Security headers, CSP, image remotePatterns
+└── package.json
 ```
 
 ---
 
 ## 🚀 Langkah Instalasi & Menjalankan Lokal
 
-Ikuti langkah-langkah berikut untuk menjalankan proyek frontend di lingkungan lokal Anda:
-
 ### 1. Prasyarat
-Pastikan Anda telah menginstal:
-- **Node.js** (versi 18.x atau yang terbaru direkomendasikan)
-- **npm** atau **yarn** / **pnpm**
+- **Node.js** (v18.x atau terbaru)
+- **npm**
 
-### 2. Kloning & Masuk ke Direktori
+### 2. Instalasi Dependensi
 ```bash
-git clone <repository-url>
-cd suaramoklet-frontend
-```
-
-### 3. Instalasi Dependensi
-Jalankan perintah berikut untuk menginstal semua pustaka pendukung:
-```bash
+cd Frontend
 npm install
 ```
 
-### 4. Konfigurasi Environment Variables
-Buat file bernama `.env` di root direktori frontend dan tambahkan URL backend API Anda:
+### 3. Konfigurasi Environment Variables
+Salin file `env.example` menjadi `.env`:
+```bash
+cp env.example .env
+```
+Sesuaikan nilai variabel di `.env`:
 ```env
 NEXT_PUBLIC_API_URL="http://localhost:3000/api"
+NEXT_PUBLIC_GOOGLE_CLIENT_ID="your-google-oauth-client-id.apps.googleusercontent.com"
 ```
 
-### 5. Menjalankan Server Pengembangan
-Mulai server pengembangan Next.js lokal:
+### 4. Menjalankan Server Pengembangan
 ```bash
 npm run dev
 ```
-Setelah server berjalan, buka peramban Anda dan kunjungi: [http://localhost:3000](http://localhost:3000)
+Server berjalan di [http://localhost:3300](http://localhost:3300).
 
-### 6. Build Produksi
-Untuk melakukan kompilasi proyek sebelum dideploy ke server produksi:
+### 5. Build Produksi
 ```bash
 npm run build
 npm run start
@@ -140,13 +131,4 @@ npm run start
 
 ## 🔗 Integrasi Backend
 
-Frontend ini dirancang untuk berkomunikasi dengan [suaramoklet-backend](file:///Users/nabilkencana/Project%20/SuaraMoklet/suaramoklet-backend) yang dibangun menggunakan **NestJS**, **Prisma ORM**, dan database **MySQL**. Pastikan service backend Anda sudah aktif sebelum mencoba fitur pengiriman data dan autentikasi.
-
----
-
-## 🤝 Kontribusi
-
-1. Buat branch baru untuk fitur Anda (`git checkout -b feature/FiturBaru`).
-2. Lakukan commit pada perubahan Anda (`git commit -m 'Menambahkan fitur baru X'`).
-3. Lakukan push ke branch tersebut (`git push origin feature/FiturBaru`).
-4. Buat Pull Request (PR) baru untuk diulas oleh rekan tim.
+Frontend berkomunikasi dengan [Backend](../Backend) (NestJS, Prisma ORM, MySQL/MariaDB). Pastikan service Backend sudah aktif sebelum mengakses fitur autentikasi dan pengaduan.

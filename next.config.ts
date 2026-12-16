@@ -10,7 +10,7 @@ import path from "path";
 //   - L-02: CSP connect-src tidak lagi izinkan http: di production
 //   - M-03: CSP 'unsafe-inline' dipertahankan karena diperlukan Next.js
 
-const isDev = process.env.NODE_ENV !== "production";
+const isDev = process.env.NODE_ENV === "development";
 
 const securityHeaders = [
   {
@@ -55,8 +55,6 @@ const securityHeaders = [
       "font-src 'self' https://fonts.gstatic.com",
       "img-src 'self' https: data: blob:",
       "media-src 'self' https:",
-      "default-src 'self'",
-  "connect-src 'self' http://localhost:3301 https: wss: https://accounts.google.com/gsi/",
       // L-02 Fix: Hapus `http:` dari connect-src di production.
       // Production: hanya https: dan wss:. Development: tambah ws: dan http://localhost.
       isDev
@@ -101,9 +99,8 @@ function buildRemotePatterns(): NonNullable<NextConfig["images"]>["remotePattern
     }
   }
 
-  // Jika masih kosong di development, izinkan semua untuk developer convenience
+  // Jika masih kosong di development, hanya izinkan loopback untuk MinIO/dev lokal
   if (patterns.length === 0 && isDev) {
-    patterns.push({ protocol: "https", hostname: "**" });
     patterns.push({ protocol: "http", hostname: "localhost" });
     patterns.push({ protocol: "http", hostname: "127.0.0.1" });
   }
@@ -124,9 +121,16 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        // Terapkan ke semua route
-        source: "/(.*)",
+        // Terapkan ke semua route kecuali /api/pdf-proxy agar sandbox CSP route tidak tertimpa
+        source: "/((?!api/pdf-proxy).*)",
         headers: securityHeaders,
+      },
+      {
+        source: "/api/pdf-proxy",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        ],
       },
     ];
   },

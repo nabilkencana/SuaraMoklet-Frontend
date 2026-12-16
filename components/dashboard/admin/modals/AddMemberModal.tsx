@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { X, Loader2 } from "lucide-react";
+import { X, Loader2, ChevronDown } from "lucide-react";
 import { UnitModel } from "@/types/complaint";
 import SearchableSelect, { SearchableSelectOption } from "@/components/ui/searchable-select";
 
@@ -32,33 +32,51 @@ export default function AddMemberModal({
   onClose,
   onSubmit,
 }: AddMemberModalProps) {
+  const selectedUnitObj = units.find((u) => u.id === selectedUnitForMember);
+  const isIsoUnitSelected = Boolean(selectedUnitObj?.name?.toLowerCase().includes("iso"));
+
   const userOptions: SearchableSelectOption[] = useMemo(() => {
-    return (allDbUsers || []).map((u) => {
-      const isAlreadyInUnit = u.unitMemberships?.some(
-        (m: any) => m.unitId === selectedUnitForMember
-      );
+    return (allDbUsers || [])
+      .filter((u) => {
+        if (u.userType === "SISWA" || u.userType === "ORANGTUA") return false;
+        if (isIsoUnitSelected) {
+          return u.role === "SUPER_PIC" || u.userType === "GURU" || u.userType === "KARYAWAN";
+        }
+        return true;
+      })
+      .map((u) => {
+        const unitMembership = u.unitMemberships?.find(
+          (m: any) => m.unitId === selectedUnitForMember
+        );
+        const isAlreadyInUnit = Boolean(unitMembership);
+        const isAlreadyPicInUnit = Boolean(
+          unitMembership && (unitMembership.isPic ?? unitMembership.isPIC)
+        );
+        const isDisabled = isAlreadyInUnit && (!memberIsPic || isAlreadyPicInUnit);
 
-      let badge = u.userType || u.role;
-      let badgeColor = "bg-slate-100 text-slate-600";
-      if (u.userType === "SISWA") {
-        badgeColor = "bg-blue-50 text-blue-700 border border-blue-200/50";
-      } else if (u.userType === "GURU") {
-        badgeColor = "bg-emerald-50 text-emerald-700 border border-emerald-200/50";
-      } else if (u.userType === "KARYAWAN") {
-        badgeColor = "bg-amber-50 text-amber-700 border border-amber-200/50";
-      }
+        let badge = u.userType || u.role;
+        let badgeColor = "bg-slate-100 text-slate-600";
+        if (u.userType === "GURU") {
+          badgeColor = "bg-emerald-50 text-emerald-700 border border-emerald-200/50";
+        } else if (u.userType === "KARYAWAN") {
+          badgeColor = "bg-amber-50 text-amber-700 border border-amber-200/50";
+        }
 
-      return {
-        value: u.email,
-        label: u.name || u.email,
-        subLabel: u.email,
-        badge,
-        badgeColor,
-        disabled: Boolean(isAlreadyInUnit),
-        disabledReason: isAlreadyInUnit ? "Sudah terdaftar di unit ini" : undefined,
-      };
-    });
-  }, [allDbUsers, selectedUnitForMember]);
+        return {
+          value: u.email,
+          label: u.name || u.email,
+          subLabel: u.email,
+          badge,
+          badgeColor,
+          disabled: isDisabled,
+          disabledReason: isAlreadyPicInUnit
+            ? "Sudah menjadi PIC di unit ini"
+            : isDisabled
+              ? "Sudah terdaftar di unit ini"
+              : undefined,
+        };
+      });
+  }, [allDbUsers, selectedUnitForMember, isIsoUnitSelected]);
 
   if (!isOpen) return null;
 
@@ -82,17 +100,21 @@ export default function AddMemberModal({
             <label className="block text-[10px] font-black uppercase tracking-wider text-slate-400">
               Unit Kerja
             </label>
-            <select
-              value={selectedUnitForMember}
-              onChange={(e) => onChangeUnit(e.target.value)}
-              className="w-full h-10 px-4 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-red-500 focus:ring-2 focus:ring-red-100 bg-white"
-            >
-              {units.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.name}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                value={selectedUnitForMember}
+                onChange={(e) => onChangeUnit(e.target.value)}
+                aria-label="Unit Kerja"
+                className="w-full h-10 appearance-none pl-4 pr-9 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-red-500 focus:ring-2 focus:ring-red-100 bg-white cursor-pointer"
+              >
+                {units.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+            </div>
           </div>
 
           <div className="space-y-1.5">

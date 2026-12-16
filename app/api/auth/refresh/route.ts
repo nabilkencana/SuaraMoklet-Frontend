@@ -16,6 +16,29 @@
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(request: NextRequest) {
+  const secFetchSite = request.headers.get("sec-fetch-site");
+  if (secFetchSite && secFetchSite !== "same-origin" && secFetchSite !== "same-site") {
+    return NextResponse.json({ message: "Forbidden cross-site request" }, { status: 403 });
+  }
+
+  const expectedOrigin = request.nextUrl.origin;
+  const originHeader = request.headers.get("origin");
+  const refererHeader = request.headers.get("referer");
+
+  if (originHeader) {
+    if (originHeader !== expectedOrigin) {
+      return NextResponse.json({ message: "Invalid origin" }, { status: 403 });
+    }
+  } else if (refererHeader) {
+    try {
+      if (new URL(refererHeader).origin !== expectedOrigin) {
+        return NextResponse.json({ message: "Invalid referer" }, { status: 403 });
+      }
+    } catch {
+      return NextResponse.json({ message: "Invalid referer" }, { status: 403 });
+    }
+  }
+
   const backendBaseUrl =
     process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000/api";
   const refreshUrl = `${backendBaseUrl.replace(/\/+$/, "")}/auth/refresh`;

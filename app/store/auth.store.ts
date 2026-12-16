@@ -48,6 +48,41 @@ export interface AuthStore {
 
 const isClient = typeof window !== "undefined";
 
+let authGeneration = 0;
+
+export function getAuthGeneration(): number {
+  return authGeneration;
+}
+
+function clearClientSessionStorage(): void {
+  if (!isClient) return;
+  try {
+    const fixedKeys = [
+      "user",
+      "liked_complaints",
+      "disliked_complaints",
+      "read_complaint_ids",
+      "adminActiveTab",
+      "unitActiveTab",
+    ];
+    for (const k of fixedKeys) {
+      localStorage.removeItem(k);
+    }
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith("lastViewed_")) {
+        keysToRemove.push(k);
+      }
+    }
+    for (const k of keysToRemove) {
+      localStorage.removeItem(k);
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
 // ─── Store ────────────────────────────────────────────────────────────────────
 //
 // F2 FIX (MD-2): User PII tidak disimpan di localStorage — hanya Zustand in-memory.
@@ -56,13 +91,18 @@ const isClient = typeof window !== "undefined";
 // isHttpOnlyMode: jika true, tidak ada cookie yang dibaca/ditulis JS untuk token.
 // Initial isAuthenticated = false di mode httponly (AuthRehydrator yang memverifikasi).
 
-export const useAuthStore = create<AuthStore>((set) => ({
+export const useAuthStore = create<AuthStore>((set, get) => ({
   user: null,
   accessToken: isClient && !isHttpOnlyMode ? getCookie("accessToken") : null,
   isAuthenticated: isClient && !isHttpOnlyMode ? !!getCookie("accessToken") : false,
 
   // ── Mode cookie-js (saat ini) ──
   login: (user, accessToken) => {
+    const prevUserId = get().user?.id;
+    if (prevUserId && prevUserId !== user.id) {
+      clearClientSessionStorage();
+    }
+    authGeneration += 1;
     if (!isHttpOnlyMode) {
       // Cookie-js mode: simpan token di JS-accessible cookie (TTL 1 hari)
       setCookie("accessToken", accessToken, 1);
@@ -73,16 +113,23 @@ export const useAuthStore = create<AuthStore>((set) => ({
 
   // ── Mode httponly (Fase 2) ──
   loginHttpOnly: (user) => {
+    const prevUserId = get().user?.id;
+    if (prevUserId && prevUserId !== user.id) {
+      clearClientSessionStorage();
+    }
+    authGeneration += 1;
     // Backend sudah set cookie via Set-Cookie; kita tidak tahu token valuenya
     // (dan tidak perlu tahu — browser yang otomatis kirim ke setiap request API)
     set({ user, accessToken: null, isAuthenticated: true });
   },
 
   logout: () => {
+    authGeneration += 1;
     if (!isHttpOnlyMode) {
       // Cookie-js mode: hapus cookie JS
       deleteCookie("accessToken");
     }
+    clearClientSessionStorage();
     // HttpOnly mode: cookie akan dihapus oleh backend saat POST /auth/logout
     // atau expire sendiri. Frontend hanya clear state.
     set({ user: null, accessToken: null, isAuthenticated: false });
@@ -93,6 +140,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
   },
 
   setToken: (token) => {
+    authGeneration += 1;
     if (!isHttpOnlyMode) {
       if (token) {
         setCookie("accessToken", token, 1);
@@ -110,13 +158,11 @@ export const useAuthStore = create<AuthStore>((set) => ({
   setIsAuthenticated: (isAuthenticated) => set({ isAuthenticated }),
 
   clearAuth: () => {
+    authGeneration += 1;
     if (!isHttpOnlyMode) {
       deleteCookie("accessToken");
     }
-    // One-time migration cleanup: hapus sisa user key lama dari localStorage
-    if (isClient) {
-      try { localStorage.removeItem("user"); } catch { /* ignore */ }
-    }
+    clearClientSessionStorage();
     set({ user: null, accessToken: null, isAuthenticated: false });
   },
 }));

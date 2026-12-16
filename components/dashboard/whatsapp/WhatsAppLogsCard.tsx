@@ -1,5 +1,5 @@
 import React from "react";
-import { Bot, RefreshCw, Search } from "lucide-react";
+import { Bot, RefreshCw, Search, ChevronDown } from "lucide-react";
 import { WhatsAppLog } from "./types";
 
 interface WhatsAppLogsCardProps {
@@ -58,15 +58,19 @@ export default function WhatsAppLogsCard({
             onChange={(e) => onSearchChange(e.target.value)}
           />
         </div>
-        <select
-          className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-          value={logStatusFilter}
-          onChange={(e) => onStatusFilterChange(e.target.value)}
-        >
-          <option value="">Semua Status</option>
-          <option value="SUCCESS">Berhasil</option>
-          <option value="FAILED">Gagal</option>
-        </select>
+        <div className="relative">
+          <select
+            aria-label="Filter Status Log"
+            className="appearance-none pl-3.5 pr-9 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+            value={logStatusFilter}
+            onChange={(e) => onStatusFilterChange(e.target.value)}
+          >
+            <option value="">Semua Status</option>
+            <option value="SUCCESS">Berhasil</option>
+            <option value="FAILED">Gagal</option>
+          </select>
+          <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+        </div>
         <button
           type="submit"
           className="px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold flex items-center justify-center cursor-pointer"

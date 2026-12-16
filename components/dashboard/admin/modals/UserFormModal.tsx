@@ -1,6 +1,5 @@
 import React, { useState } from "react";
-import { X, Eye, EyeOff, Loader2 } from "lucide-react";
-import { ROLE_LABELS } from "@/lib/roles";
+import { X, Eye, EyeOff, Loader2, ChevronDown } from "lucide-react";
 
 interface UserFormModalProps {
   isOpen: boolean;
@@ -145,41 +144,44 @@ export default function UserFormModal({
               <label className="block text-xs font-bold text-slate-700 mb-1.5">
                 Role Sistem
               </label>
-              <select
-                value={userFormData.role}
-                onChange={(e) =>
-                  onChangeFormData((prev) => ({ ...prev, role: e.target.value }))
-                }
-                className="w-full h-11 px-4 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-red-400 transition-colors bg-slate-50 focus:bg-white"
-              >
-                <option value="USER">User</option>
-                <option value="UNIT_MEMBER">Anggota Unit</option>
-                <option value="UNIT_PIC">PIC Unit</option>
-                {userFormData.role.startsWith("PIC_") && (
-                  <option value={userFormData.role}>
-                    {ROLE_LABELS[userFormData.role] || userFormData.role}
-                  </option>
-                )}
-                <option value="SUPER_PIC">Super PIC (Umum / ISO)</option>
-                <option value="SUPERADMIN">Superadmin</option>
-              </select>
+              <div className="relative">
+                <select
+                  value={userFormData.role}
+                  onChange={(e) =>
+                    onChangeFormData((prev) => ({ ...prev, role: e.target.value }))
+                  }
+                  aria-label="Role Sistem"
+                  className="w-full h-11 appearance-none pl-4 pr-9 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-red-400 transition-colors bg-slate-50 focus:bg-white cursor-pointer"
+                >
+                  <option value="USER">User</option>
+                  <option value="UNIT_MEMBER">Anggota Unit</option>
+                  <option value="UNIT_PIC">PIC Unit</option>
+                  <option value="SUPER_PIC">Super PIC (Umum / ISO)</option>
+                  <option value="SUPERADMIN">Superadmin</option>
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              </div>
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1.5">
                 Tipe Pengguna
               </label>
-              <select
-                value={userFormData.userType}
-                onChange={(e) =>
-                  onChangeFormData((prev) => ({ ...prev, userType: e.target.value }))
-                }
-                className="w-full h-11 px-4 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-red-400 transition-colors bg-slate-50 focus:bg-white"
-              >
-                <option value="SISWA">Siswa</option>
-                <option value="GURU">Guru</option>
-                <option value="KARYAWAN">Karyawan</option>
-                <option value="ORANGTUA">Orangtua</option>
-              </select>
+              <div className="relative">
+                <select
+                  value={userFormData.userType}
+                  onChange={(e) =>
+                    onChangeFormData((prev) => ({ ...prev, userType: e.target.value }))
+                  }
+                  aria-label="Tipe Pengguna"
+                  className="w-full h-11 appearance-none pl-4 pr-9 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-red-400 transition-colors bg-slate-50 focus:bg-white cursor-pointer"
+                >
+                  <option value="SISWA">Siswa</option>
+                  <option value="GURU">Guru</option>
+                  <option value="KARYAWAN">Karyawan</option>
+                  <option value="ORANGTUA">Orangtua</option>
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              </div>
             </div>
           </div>
 

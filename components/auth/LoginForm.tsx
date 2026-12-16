@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { apiClient } from "@/lib/api";
 import { useAuthStore } from "@/app/store/auth.store";
 import { isStaffRole } from "@/lib/roles";
+import { sanitizeInternalRedirect } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import GoogleLoginButton from "@/components/auth/GoogleLoginButton";
@@ -31,7 +32,7 @@ export default function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
-  const redirectUrl = searchParams.get("redirect") || "/";
+  const redirectUrl = sanitizeInternalRedirect(searchParams.get("redirect"), "/");
 
   const {
     register,

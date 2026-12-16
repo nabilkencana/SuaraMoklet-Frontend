@@ -17,6 +17,7 @@ import {
   Globe,
   EyeOff,
   X,
+  ChevronDown,
 } from "lucide-react";
 import { cn, getSlaStatus } from "@/lib/utils";
 import { Complaint, ComplaintUnit, UnitModel } from "@/types/complaint";
@@ -265,18 +266,22 @@ export default function OverviewTab({
           </div>
 
           <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
-            <select
-              value={unitFilter}
-              onChange={(e) => setUnitFilter(e.target.value)}
-              className="h-9 px-3 text-xs font-semibold rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-red-400 transition-all text-slate-700 w-full sm:w-auto"
-            >
-              <option value="ALL">Semua Unit</option>
-              {units.map((u) => (
-                <option key={u.id} value={u.name}>
-                  Unit {u.name}
-                </option>
-              ))}
-            </select>
+            <div className="relative w-full sm:w-auto">
+              <select
+                value={unitFilter}
+                onChange={(e) => setUnitFilter(e.target.value)}
+                aria-label="Filter Unit"
+                className="h-9 appearance-none pl-3.5 pr-9 text-xs font-semibold rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-red-400 transition-all text-slate-700 w-full sm:w-auto cursor-pointer"
+              >
+                <option value="ALL">Semua Unit</option>
+                {units.map((u) => (
+                  <option key={u.id} value={u.name}>
+                    Unit {u.name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+            </div>
 
             <div className="relative w-full sm:w-auto">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
@@ -293,14 +298,14 @@ export default function OverviewTab({
 
         {/* Table */}
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse min-w-200">
+          <table className="w-full text-left border-collapse min-w-245">
             <thead>
               <tr className="text-slate-500 font-semibold text-xs border-b border-slate-100">
-                <th className="pb-4 pl-2 font-semibold">Judul Keluhan</th>
-                <th className="pb-4 font-semibold">Unit Pelaksana</th>
-                <th className="pb-4 font-semibold">Status</th>
-                <th className="pb-4 font-semibold">Visibility</th>
-                <th className="pb-4 text-right pr-2 font-semibold">Aksi</th>
+                <th className="pb-4 pl-2 pr-4 font-semibold">Judul Keluhan</th>
+                <th className="pb-4 px-3 font-semibold whitespace-nowrap">Unit Pelaksana</th>
+                <th className="pb-4 px-3 font-semibold whitespace-nowrap">Status</th>
+                <th className="pb-4 px-3 font-semibold whitespace-nowrap">Visibility</th>
+                <th className="pb-4 pl-3 pr-2 text-right font-semibold whitespace-nowrap">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -354,7 +359,7 @@ export default function OverviewTab({
                       className="text-slate-700 text-sm hover:bg-slate-50/50 transition-all align-middle"
                     >
                       {/* Title & Info */}
-                      <td className="py-5 pl-2 max-w-xs md:max-w-md">
+                      <td className="py-5 pl-2 pr-4 max-w-xs md:max-w-sm">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span
                             onClick={() => router.push(`/dashboard/complaints/${c.id}`)}
@@ -382,14 +387,14 @@ export default function OverviewTab({
                       </td>
 
                       {/* Assigned Unit */}
-                      <td className="py-5 font-medium text-slate-500">
+                      <td className="py-5 px-3 font-medium text-slate-500 whitespace-nowrap">
                         {friendlyUnitName || "Umum"}
                       </td>
 
                       {/* Status Badge */}
-                      <td className="py-5">
+                      <td className="py-5 px-3 whitespace-nowrap">
                         <span
-                          className={`inline-flex items-center text-[10px] font-semibold uppercase px-3 py-1 rounded-full ${
+                          className={`inline-flex items-center whitespace-nowrap text-[10px] font-semibold uppercase px-3 py-1 rounded-full ${
                             isClosed
                               ? "bg-emerald-50 text-emerald-600 border border-emerald-200"
                               : isInProgress
@@ -404,12 +409,12 @@ export default function OverviewTab({
                       </td>
 
                       {/* Visibility Toggle */}
-                      <td className="py-5">
+                      <td className="py-5 px-3 whitespace-nowrap">
                         <button
                           onClick={() =>
                             onToggleVisibility(c.id, c.visibility || "PUBLIC")
                           }
-                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                             c.visibility === "PUBLIC"
                               ? "bg-slate-100 text-slate-600 hover:bg-slate-200"
                               : "bg-blue-600 text-white hover:bg-blue-700 shadow-sm shadow-blue-200"
@@ -417,37 +422,37 @@ export default function OverviewTab({
                         >
                           {c.visibility === "PUBLIC" ? (
                             <>
-                              <EyeOff className="h-3.5 w-3.5" /> Jadikan Privat
+                              <EyeOff className="h-3.5 w-3.5 shrink-0" /> Jadikan Privat
                             </>
                           ) : (
                             <>
-                              <Globe className="h-3.5 w-3.5" /> Publikasikan
+                              <Globe className="h-3.5 w-3.5 shrink-0" /> Publikasikan
                             </>
                           )}
                         </button>
                       </td>
 
                       {/* Action buttons */}
-                      <td className="py-5 text-right pr-2 shrink-0">
-                        <div className="inline-flex items-center gap-2">
+                      <td className="py-5 pl-3 pr-2 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-2 shrink-0">
                           <button
                             onClick={() => onForward(c)}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#fdf2f2] text-[#b61722] font-bold rounded-lg text-xs transition-colors border border-[#fde2e2] cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#fdf2f2] text-[#b61722] font-bold rounded-lg text-xs whitespace-nowrap shrink-0 transition-colors border border-[#fde2e2] cursor-pointer"
                           >
-                            <Forward className="h-3.5 w-3.5" />
+                            <Forward className="h-3.5 w-3.5 shrink-0" />
                             <span>Teruskan</span>
                           </button>
 
                           <button
                             onClick={() => onOpenDetail(c.id)}
-                            className="inline-flex items-center justify-center px-4 py-1.5 bg-[#b61722] hover:bg-red-650 text-white font-bold rounded-lg text-xs shadow-sm transition-all cursor-pointer"
+                            className="inline-flex items-center justify-center px-3.5 py-1.5 bg-[#b61722] hover:bg-red-650 text-white font-bold rounded-lg text-xs whitespace-nowrap shrink-0 shadow-sm transition-all cursor-pointer"
                           >
                             Detail Informasi
                           </button>
 
                           <button
                             onClick={() => router.push(`/dashboard/complaints/${c.id}`)}
-                            className="h-8 w-8 text-slate-400 hover:text-blue-500 hover:bg-blue-50 rounded-lg flex items-center justify-center cursor-pointer transition-colors"
+                            className="h-8 w-8 shrink-0 text-slate-400 hover:text-blue-500 hover:bg-blue-50 rounded-lg flex items-center justify-center cursor-pointer transition-colors"
                             title="Lihat Detail"
                           >
                             <Eye className="h-4.5 w-4.5" />
@@ -456,7 +461,7 @@ export default function OverviewTab({
                           {user?.role === "SUPERADMIN" && (
                             <button
                               onClick={() => onDelete(c.id)}
-                              className="h-8 w-8 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg flex items-center justify-center cursor-pointer transition-colors"
+                              className="h-8 w-8 shrink-0 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg flex items-center justify-center cursor-pointer transition-colors"
                               title="Hapus Keluhan"
                             >
                               <Trash2 className="h-4.5 w-4.5" />
